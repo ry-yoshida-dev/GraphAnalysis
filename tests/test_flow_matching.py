@@ -103,3 +103,10 @@ def test_full_matching_keeps_zero_weight_edges() -> None:
     graph = BipartiteGraph.from_edges(2, 2, [0, 1], [1, 0], [0.0, 0.0])
     matching = BipartiteMatcher(BipartiteMatchingObjective.MAXIMUM_WEIGHT_FULL).match(graph)
     np.testing.assert_array_equal(matching.left_matches, [1, 0])
+
+
+def test_maximum_flow_rejects_paired_capacities_beyond_32_bits() -> None:
+    capacity = 2.0**30 + 1.0
+    graph = Graph.from_edges(3, [0, 1], [1, 2], [capacity, capacity], EdgeDirection.UNDIRECTED)
+    with pytest.raises(ValueError, match="edge and its reverse"):
+        MaximumFlowSolver().solve(graph, 0, 2)

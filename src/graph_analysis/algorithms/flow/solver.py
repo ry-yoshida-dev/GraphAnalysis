@@ -53,20 +53,24 @@ class MaximumFlowSolver:
         Raises
         ------
         ValueError
-            If a node is out of range, the source is the sink, or a capacity is negative,
-            fractional or beyond the 32-bit range.
+            If a node is out of range, the source is the sink, a capacity is negative or
+            fractional, or the capacities of an edge and its reverse sum beyond the 32-bit
+            range.
         """
         endpoints = selected_nodes([source, sink], graph.node_count)
         if endpoints[0] == endpoints[1]:
             raise ValueError("source and sink must differ")
         weights = graph.weight_matrix.sparse
         data = weights.data
-        if data.size > 0 and (
-            data.min() < 0.0 or data.max() > MAXIMUM_CAPACITY or np.any(data != np.round(data))
-        ):
+        if data.size > 0 and (data.min() < 0.0 or np.any(data != np.round(data))):
+            raise ValueError("capacities must be non-negative integers; scale real ones first")
+        # SciPy keeps residual capacities in 32 bits, and the residual capacity of an edge
+        # reaches its own capacity plus that of the reverse edge.
+        paired = (weights + weights.T).tocsr()
+        if paired.nnz > 0 and float(paired.data.max()) > MAXIMUM_CAPACITY:
             raise ValueError(
-                f"capacities must be integers in [0, {MAXIMUM_CAPACITY}]; scale real "
-                "capacities to integers first"
+                f"the capacities of an edge and its reverse must sum to at most "
+                f"{MAXIMUM_CAPACITY}; scale the capacities down first"
             )
         # SciPy's flow code asks for writable index buffers, and canonical ones are read-only.
         capacities = csr_array(
