@@ -12,12 +12,12 @@ class LinearSystemMethod(Enum):
     ----------
     DIRECT : LinearSystemMethod
         Sparse LU factorization of ``I - c M`` with SuperLU. Exact to rounding, with no
-        tolerance to tune; fill-in limits it to graphs of up to a few hundred thousand
-        nodes.
+        tolerance to tune, but the factors of a random graph fill in nearly densely: about
+        1 GB for 20,000 nodes and 100,000 edges. Suited to small or mesh-like graphs.
     GMRES : LinearSystemMethod
-        Restarted GMRES, a Krylov method using sparse products only. Converges in far fewer
-        products than power iteration when ``c`` is close to the limit, such as PageRank
-        with a damping factor near one.
+        Restarted GMRES, a Krylov method using sparse products only; the default. Converges
+        in far fewer products than power iteration when ``c`` is close to the limit, such
+        as PageRank with a damping factor near one.
     POWER_ITERATION : LinearSystemMethod
         Repeats ``x <- c M x + b``. Each step is one sparse product and the error shrinks
         by the factor ``c rho(M)`` per step: the classic choice for web-scale graphs.

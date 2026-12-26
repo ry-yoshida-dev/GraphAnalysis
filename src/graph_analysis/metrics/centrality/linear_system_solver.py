@@ -19,7 +19,9 @@ class LinearSystemSolver:
     Attributes
     ----------
     method : LinearSystemMethod
-        Algorithm to use.
+        Algorithm to use. GMRES by default, whose memory stays linear in the graph size;
+        the LU factors of the direct method grow to gigabytes on graphs of tens of
+        thousands of nodes and edges.
     tolerance : float
         For the iterative methods, the residual norm relative to ``b`` (GMRES) or the
         L1 change per step (power iteration) at which to stop.
@@ -27,7 +29,7 @@ class LinearSystemSolver:
         For the iterative methods, the maximum number of iterations.
     """
 
-    method: LinearSystemMethod = LinearSystemMethod.DIRECT
+    method: LinearSystemMethod = LinearSystemMethod.GMRES
     tolerance: float = 1e-12
     max_iterations: int = 1000
 
