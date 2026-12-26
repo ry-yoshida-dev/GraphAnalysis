@@ -66,3 +66,19 @@ def test_to_dict_keeps_integer_values() -> None:
     counts = labels.to_dict(np.array([3, 4]))
     assert counts == {"a": 3, "b": 4}
     assert all(isinstance(value, int) for value in counts.values())
+
+
+def test_labeled_subgraphs() -> None:
+    labeled = LabeledGraph.from_edges(
+        ["a", "a", "b", "c"], ["b", "c", "c", "d"], direction=EdgeDirection.UNDIRECTED
+    )
+    by_label = labeled.subgraph(["c", "a", "b"])
+    assert by_label.labels.labels == ("c", "a", "b")
+    assert by_label.graph.edge_count == 3
+    by_index = labeled.node_subgraph([3, 2])
+    assert by_index.labels.labels == ("d", "c")
+    assert by_index.graph.edge_weights([0], [1]).tolist() == [1.0]
+    with pytest.raises(ValueError, match="no node is labeled"):
+        labeled.subgraph(["z"])
+    with pytest.raises(ValueError, match="distinct"):
+        labeled.subgraph(["a", "a"])

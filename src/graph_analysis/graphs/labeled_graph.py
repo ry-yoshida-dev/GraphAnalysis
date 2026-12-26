@@ -92,3 +92,49 @@ class LabeledGraph[T: Hashable]:
             merge_rule,
         )
         return LabeledGraph(graph, node_labels)
+
+    def subgraph(self, labels: Sequence[T]) -> LabeledGraph[T]:
+        """
+        Keep the named nodes and the edges among them.
+
+        Parameters
+        ----------
+        labels : Sequence[T]
+            Distinct labels of the nodes to keep; the subgraph numbers them in this order.
+
+        Returns
+        -------
+        LabeledGraph[T]
+            The induced subgraph with its labels.
+
+        Raises
+        ------
+        ValueError
+            If a label is unknown or repeated.
+        """
+        return self.node_subgraph(self.labels.indices(labels))
+
+    def node_subgraph(self, nodes: ArrayLike) -> LabeledGraph[T]:
+        """
+        Keep the nodes at the given indices and the edges among them.
+
+        Suits node sets that algorithms return as indices, such as
+        :meth:`NodePartition.largest` or :meth:`CoreNumber.core`.
+
+        Parameters
+        ----------
+        nodes : ArrayLike
+            Distinct node indices; node ``nodes[i]`` becomes node ``i`` of the subgraph.
+
+        Returns
+        -------
+        LabeledGraph[T]
+            The induced subgraph with its labels.
+
+        Raises
+        ------
+        ValueError
+            If an index is out of range or repeated.
+        """
+        subgraph = self.graph.subgraph(nodes)
+        return LabeledGraph(subgraph, self.labels.restricted(nodes))

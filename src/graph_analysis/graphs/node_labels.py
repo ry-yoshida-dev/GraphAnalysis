@@ -188,6 +188,27 @@ class NodeLabels[T: Hashable]:
         labels = self._labels
         return [labels[index] for index in index_array.tolist()]
 
+    def restricted(self, indices: ArrayLike) -> NodeLabels[T]:
+        """
+        Labels of the nodes a subgraph keeps.
+
+        Parameters
+        ----------
+        indices : ArrayLike
+            Distinct node indices in ``[0, N)``; node ``indices[i]`` becomes node ``i``.
+
+        Returns
+        -------
+        NodeLabels[T]
+            The labels of the kept nodes, in the order of ``indices``.
+
+        Raises
+        ------
+        ValueError
+            If an index is out of range or repeated.
+        """
+        return NodeLabels(self.labels_of(indices))
+
     @overload
     def to_dict(self, values: NDArray[np.integer]) -> dict[T, int]: ...
 
