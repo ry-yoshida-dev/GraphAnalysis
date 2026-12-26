@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 from ...graphs.graph import Graph
-from ...graphs.node_partition import NodePartition
+from ...graphs.nodes.partition import NodePartition
 
 
 class CommunityDetector(ABC):

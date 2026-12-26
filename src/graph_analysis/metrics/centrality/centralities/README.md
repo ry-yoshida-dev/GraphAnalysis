@@ -9,8 +9,8 @@ Implementations of `Centrality`.
 | Component | Description |
 |---|---|
 | [degree.py](degree.py) | `DegreeCentrality`, edge counts or strengths |
-| [page_rank.py](page_rank.py) | `PageRankCentrality`, personalized PageRank |
+| [page_rank/](page_rank/README.md) | `PageRankCentrality`, personalized PageRank |
 | [eigenvector.py](eigenvector.py) | `EigenvectorCentrality`, the Perron eigenvector |
 | [katz.py](katz.py) | `KatzCentrality`, attenuated walks of every length |
-| [closeness.py](closeness.py) | `ClosenessCentrality`, classic or harmonic closeness |
-| [betweenness.py](betweenness.py) | `BetweennessCentrality`, shortest path betweenness |
+| [closeness/](closeness/README.md) | `ClosenessCentrality`, classic or harmonic closeness |
+| [betweenness/](betweenness/README.md) | `BetweennessCentrality`, shortest path betweenness |

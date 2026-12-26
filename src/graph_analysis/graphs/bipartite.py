@@ -5,7 +5,7 @@ from numpy.typing import ArrayLike
 
 from ..matrices import BiadjacencyMatrix, SparseInput
 from ..node_selection import selected_nodes
-from .edge_merge_rule import EdgeMergeRule
+from .edges.merge_rule import EdgeMergeRule
 
 
 class BipartiteGraph:

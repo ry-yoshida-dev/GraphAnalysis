@@ -8,7 +8,7 @@ from numpy.typing import ArrayLike
 
 from ...graphs.graph import Graph
 from ..flow.method import MaximumFlowMethod
-from ..flow.terminal_solver import TerminalCutSolver
+from ..flow.terminal_cut.solver import TerminalCutSolver
 from .costs import LabelCosts
 from .edge_incidence import EdgeIncidence
 from .pairwise import PairwiseCost

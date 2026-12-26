@@ -1,11 +1,15 @@
 from .bipartite import BipartiteGraph
-from .edge_direction import EdgeDirection
-from .edge_list import EdgeList
-from .edge_merge_rule import EdgeMergeRule
+from .edges import (
+    EdgeDirection,
+    EdgeList,
+    EdgeMergeRule,
+)
 from .graph import Graph
 from .labeled_graph import LabeledGraph
-from .node_labels import NodeLabels
-from .node_partition import NodePartition
+from .nodes import (
+    NodeLabels,
+    NodePartition,
+)
 
 __all__ = [
     "BipartiteGraph",

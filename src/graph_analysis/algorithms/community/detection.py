@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ...graphs.graph import Graph
-from ...graphs.node_partition import NodePartition
+from ...graphs.nodes.partition import NodePartition
 from .community_detector import CommunityDetector
 from .community_detectors import LeidenCommunityDetector, LouvainCommunityDetector
 from .method import CommunityDetectionMethod

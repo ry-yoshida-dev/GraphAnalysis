@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.sparse import csgraph
 
-from ...graphs.edge_direction import EdgeDirection
+from ...graphs.edges.direction import EdgeDirection
 from ...graphs.graph import Graph
 from ...matrices.coordinates import coordinate_matrix
 from .objective import SpanningTreeObjective

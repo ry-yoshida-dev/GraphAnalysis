@@ -8,7 +8,7 @@ from array_type import Float64Array
 from ....graphs.graph import Graph
 from ....matrices.type_alias import SparseMatrix
 from ..centrality import Centrality
-from ..linear_system_solver import LinearSystemSolver
+from ..linear_system.solver import LinearSystemSolver
 from ..scaling import CentralityScaling
 from ..spectral_radius import perron_root_bounds, spectral_radius
 

@@ -6,7 +6,7 @@ from .community import (
     LeidenObjective,
     LouvainCommunityDetector,
 )
-from .component import (
+from .connectivity import (
     Biconnectivity,
     BiconnectivityFinder,
     BiconnectivityMethod,
@@ -20,8 +20,18 @@ from .flow import (
     TerminalCut,
     TerminalCutSolver,
 )
-from .labeling import AlphaExpansion, LabelCosts, Labeling, PairwiseCost, PottsCost
-from .matching import BipartiteMatcher, BipartiteMatching, BipartiteMatchingObjective
+from .labeling import (
+    AlphaExpansion,
+    LabelCosts,
+    Labeling,
+    PairwiseCost,
+    PottsCost,
+)
+from .matching import (
+    BipartiteMatcher,
+    BipartiteMatching,
+    BipartiteMatchingObjective,
+)
 from .path import (
     KShortestPathFinder,
     NearestSourceFinder,
@@ -31,7 +41,10 @@ from .path import (
     ShortestPathMethod,
     ShortestPaths,
 )
-from .spanning_tree import SpanningForestFinder, SpanningTreeObjective
+from .spanning_tree import (
+    SpanningForestFinder,
+    SpanningTreeObjective,
+)
 from .spectral import (
     ArpackEigenSolver,
     ClusterAssigner,
@@ -49,7 +62,12 @@ from .spectral import (
     SpectralTransform,
     SpectrumEnd,
 )
-from .traversal import GraphTraverser, TopologicalSorter, Traversal, TraversalOrder
+from .traversal import (
+    GraphTraverser,
+    TopologicalSorter,
+    Traversal,
+    TraversalOrder,
+)
 
 __all__ = [
     "AlphaExpansion",
@@ -84,10 +102,10 @@ __all__ = [
     "MaximumFlow",
     "MaximumFlowMethod",
     "MaximumFlowSolver",
-    "PairwiseCost",
-    "PottsCost",
     "NearestSourceFinder",
     "NearestSources",
+    "PairwiseCost",
+    "PottsCost",
     "RankedPaths",
     "ShortestPathFinder",
     "ShortestPathMethod",

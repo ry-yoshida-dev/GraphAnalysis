@@ -2,14 +2,12 @@
 
 ## Overview
 
-Maximum flow between two nodes on integer capacities, with the minimum cut that certifies it, and minimum cuts of graphs with real terminal capacities, as energy minimization by graph cuts builds them.
+Maximum flows and minimum cuts on integer capacities, and minimum cuts between terminals joined to every node on real capacities. Both use the augmenting path algorithm chosen by `MaximumFlowMethod`.
 
 ## Components
 
 | Component | Description |
 |---|---|
-| [solver.py](solver.py) | `MaximumFlowSolver`, the flow and a minimum cut |
 | [method.py](method.py) | `MaximumFlowMethod`, Dinic or Edmonds-Karp |
-| [result.py](result.py) | `MaximumFlow`, flow value, flow matrix and cut |
-| [terminal_solver.py](terminal_solver.py) | `TerminalCutSolver`, the minimum cut between a source and a sink joined to every node, on real capacities |
-| [terminal_result.py](terminal_result.py) | `TerminalCut`, the cut and its capacity |
+| [maximum_flow/](maximum_flow/README.md) | `MaximumFlowSolver` and its result, the flow and a minimum cut |
+| [terminal_cut/](terminal_cut/README.md) | `TerminalCutSolver` and its result, the minimum cut between a source and a sink joined to every node |

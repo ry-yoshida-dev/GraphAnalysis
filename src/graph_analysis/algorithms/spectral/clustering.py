@@ -8,10 +8,10 @@ from array_type import IndexArray
 from ...graphs.graph import Graph
 from ...matrices.laplacian_normalization import LaplacianNormalization
 from .analyzer import SpectralAnalyzer
-from .cluster_assigner import ClusterAssigner
-from .cluster_assigners import DiscretizationClusterAssigner, KMeansClusterAssigner
-from .cluster_assignment import ClusterAssignment
-from .eigen_solver_parameters import EigenSolverParameters
+from .assignment.cluster_assigner import ClusterAssigner
+from .assignment.cluster_assigners import DiscretizationClusterAssigner, KMeansClusterAssigner
+from .assignment.method import ClusterAssignment
+from .solving.parameters import EigenSolverParameters
 
 
 @dataclass(frozen=True)

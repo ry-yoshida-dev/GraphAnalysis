@@ -17,9 +17,9 @@ from ..matrices import (
 )
 from ..matrices.coordinates import grouped_matrix, index_dtype
 from ..node_selection import selected_nodes
-from .edge_direction import EdgeDirection
-from .edge_list import EdgeList
-from .edge_merge_rule import EdgeMergeRule
+from .edges.direction import EdgeDirection
+from .edges.edge_list import EdgeList
+from .edges.merge_rule import EdgeMergeRule
 
 
 class Graph:

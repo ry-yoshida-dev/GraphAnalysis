@@ -10,7 +10,7 @@ Algorithms that find structure in a graph. Each is a frozen dataclass configured
 |---|---|
 | [path/](path/README.md) | Shortest paths, nearest sources and the K shortest paths |
 | [traversal/](traversal/README.md) | Breadth-first and depth-first traversal, topological order |
-| [component/](component/README.md) | Weakly and strongly connected components, bridges and articulation points |
+| [connectivity/](connectivity/README.md) | Weakly and strongly connected components, bridges and articulation points |
 | [community/](community/README.md) | Community detection by Leiden or Louvain |
 | [spanning_tree/](spanning_tree/README.md) | Minimum and maximum spanning forests |
 | [flow/](flow/README.md) | Maximum flow and minimum cut, also with real terminal capacities |

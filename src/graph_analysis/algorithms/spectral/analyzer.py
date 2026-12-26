@@ -8,7 +8,7 @@ from array_type import Float64Array
 from ...graphs.graph import Graph
 from ...matrices.laplacian_normalization import LaplacianNormalization
 from .decomposition import SpectralDecomposition
-from .eigen_solver_parameters import EigenSolverParameters
+from .solving.parameters import EigenSolverParameters
 from .spectrum_end import SpectrumEnd
 
 FIEDLER_INDEX = 1

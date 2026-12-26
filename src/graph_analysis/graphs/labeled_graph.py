@@ -5,10 +5,10 @@ from dataclasses import dataclass
 
 from numpy.typing import ArrayLike
 
-from .edge_direction import EdgeDirection
-from .edge_merge_rule import EdgeMergeRule
+from .edges.direction import EdgeDirection
+from .edges.merge_rule import EdgeMergeRule
 from .graph import Graph
-from .node_labels import NodeLabels
+from .nodes.labels import NodeLabels
 
 
 @dataclass(frozen=True)

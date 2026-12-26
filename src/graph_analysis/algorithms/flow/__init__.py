@@ -1,8 +1,12 @@
+from .maximum_flow import (
+    MaximumFlow,
+    MaximumFlowSolver,
+)
 from .method import MaximumFlowMethod
-from .result import MaximumFlow
-from .solver import MaximumFlowSolver
-from .terminal_result import TerminalCut
-from .terminal_solver import TerminalCutSolver
+from .terminal_cut import (
+    TerminalCut,
+    TerminalCutSolver,
+)
 
 __all__ = [
     "MaximumFlow",

@@ -5,9 +5,9 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import Int64Array
 
-from ....graphs.edge_direction import EdgeDirection
+from ....graphs.edges.direction import EdgeDirection
 from ....graphs.graph import Graph
-from ....graphs.node_partition import NodePartition
+from ....graphs.nodes.partition import NodePartition
 from ..graph_model import GraphModel
 from ..pair_sampling import sampled_pair_indices, sampled_pairs_within, validated_node_count
 

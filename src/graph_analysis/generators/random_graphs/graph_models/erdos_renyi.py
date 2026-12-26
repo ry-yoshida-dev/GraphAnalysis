@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ....graphs.edge_direction import EdgeDirection
+from ....graphs.edges.direction import EdgeDirection
 from ....graphs.graph import Graph
 from ..graph_model import GraphModel
 from ..pair_sampling import sampled_pairs_within, validated_node_count

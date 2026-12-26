@@ -1,4 +1,11 @@
-from .leiden import LeidenCommunityDetector
+from .leiden import (
+    LeidenCommunityDetector,
+    LeidenObjective,
+)
 from .louvain import LouvainCommunityDetector
 
-__all__ = ["LeidenCommunityDetector", "LouvainCommunityDetector"]
+__all__ = [
+    "LeidenCommunityDetector",
+    "LeidenObjective",
+    "LouvainCommunityDetector",
+]
