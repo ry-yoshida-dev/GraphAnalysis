@@ -90,27 +90,38 @@ Name the nodes, generate graphs, and find communities:
 import numpy as np
 
 from graph_analysis import EdgeDirection, LabeledGraph
-from graph_analysis.algorithms import CommunityDetection, ShortestPathFinder
-from graph_analysis.generators import KNearestNeighborGraphBuilder, StochasticBlockGraphModel
+from graph_analysis.algorithms import CommunityDetection, ShortestPathFinder, SpectralClustering
+from graph_analysis.generators import (
+    EdgeWeighter,
+    EdgeWeighting,
+    KNearestNeighborGraphBuilder,
+    StochasticBlockGraphModel,
+)
 from graph_analysis.metrics import Modularity, PageRankCentrality
 
-flights = LabeledGraph.from_edges(
-    ["HND", "HND", "ITM", "CTS", "FUK"],
-    ["ITM", "CTS", "FUK", "FUK", "HND"],
-    [500.0, 820.0, 480.0, 1400.0, 880.0],
-    EdgeDirection.UNDIRECTED,
-)
+origins = ["HND", "HND", "ITM", "CTS", "FUK"]
+destinations = ["ITM", "CTS", "FUK", "FUK", "HND"]
+kilometers = np.array([500.0, 820.0, 480.0, 1400.0, 880.0])
+flights = LabeledGraph.from_edges(origins, destinations, kilometers, EdgeDirection.UNDIRECTED)
 graph, labels = flights.graph, flights.labels
 start, goal = labels.index("CTS"), labels.index("ITM")
 route = ShortestPathFinder().find(graph, [start]).path(start, goal)
 print(labels.labels_of(route))  # ['CTS', 'HND', 'ITM']
-print(labels.to_dict(PageRankCentrality().compute(graph)))  # {'HND': 0.269..., ...}
+
+# PageRank reads a heavier edge as a stronger tie, so weigh routes by closeness.
+ties = LabeledGraph.from_edges(origins, destinations, 1.0 / kilometers, EdgeDirection.UNDIRECTED)
+print(ties.labels.to_dict(PageRankCentrality().compute(ties.graph)))  # {'HND': 0.300..., ...}
+print(ties.subgraph(["HND", "ITM", "FUK"]).labels.labels)  # ('HND', 'ITM', 'FUK')
 
 model = StochasticBlockGraphModel((50, 50), ((0.3, 0.01), (0.01, 0.3)))
 planted = model.generate()
 communities = CommunityDetection().detect(planted)  # Leiden, needs the igraph extra
 print(communities.count, Modularity().compute(planted, communities))  # 2 0.46...
 
-points = np.random.default_rng(0).normal(size=(1000, 3))
-print(KNearestNeighborGraphBuilder(neighbor_count=8).build(points))
+# Similarity weights, so that nearer points bind more strongly.
+rng = np.random.default_rng(0)
+points = np.concatenate([rng.normal(0.0, 1.0, (500, 3)), rng.normal(8.0, 1.0, (500, 3))])
+builder = KNearestNeighborGraphBuilder(8, weighter=EdgeWeighter(EdgeWeighting.GAUSSIAN))
+clusters = SpectralClustering(cluster_count=2).fit(builder.build(points))
+print(np.bincount(clusters))  # [500 500]
 ```

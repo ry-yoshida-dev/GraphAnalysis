@@ -13,6 +13,11 @@ class EdgeWeighter:
     """
     Turns edge distances into edge weights.
 
+    Choose by what reads the weights: algorithms that minimize a cost, such as shortest
+    paths and spanning trees, want ``DISTANCE``; algorithms that read weight as the strength
+    of a tie, such as community detection, spectral clustering and centrality, want
+    ``GAUSSIAN`` or ``UNIT``.
+
     Attributes
     ----------
     weighting : EdgeWeighting

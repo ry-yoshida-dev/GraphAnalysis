@@ -30,7 +30,10 @@ class KNearestNeighborGraphBuilder(NeighborGraphBuilder):
     relation : NeighborRelation
         Which neighbor relations become edges, and so whether the graph is directed.
     weighter : EdgeWeighter
-        How distances become weights.
+        How distances become weights. The default keeps the distances, which suits shortest
+        paths and spanning trees. Community detection, spectral clustering and centrality
+        read a heavier edge as a stronger tie, so with distances the farthest points would
+        bind most; give them ``EdgeWeighter(EdgeWeighting.GAUSSIAN)`` instead.
     distance : MinkowskiDistance
         Distance between points.
     """
