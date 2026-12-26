@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+from array_type import Float64Array
+
+from ....graphs.graph import Graph
+from ....interoperability import IgraphConverter
+from ..betweenness_solver import BetweennessSolver
+
+
+@dataclass(frozen=True)
+class IgraphBetweennessSolver(BetweennessSolver):
+    """
+    Betweenness from python-igraph.
+
+    Attributes
+    ----------
+    path_length_cutoff : float | None
+        Only paths up to this length count, which estimates betweenness locally at a
+        fraction of the cost. ``None`` counts every path, giving exact betweenness.
+    converter : IgraphConverter
+        Conversion to igraph.
+    """
+
+    path_length_cutoff: float | None = None
+    converter: IgraphConverter = field(default_factory=IgraphConverter)
+
+    def __post_init__(self) -> None:
+        if self.path_length_cutoff is not None and not self.path_length_cutoff > 0.0:
+            raise ValueError(f"path_length_cutoff must be positive, got {self.path_length_cutoff}")
+
+    def solve(self, graph: Graph, is_weighted: bool) -> Float64Array:
+        """
+        Compute betweenness.
+
+        Parameters
+        ----------
+        graph : Graph
+            Graph to analyze. Weighted paths need positive weights.
+        is_weighted : bool
+            Whether a path's length is the sum of its edge weights, or its number of edges.
+
+        Returns
+        -------
+        Float64Array
+            Unnormalized betweenness of each node, with shape ``(N,)``.
+        """
+        scores = self.converter.to_igraph(graph).betweenness(
+            directed=graph.is_directed,
+            cutoff=self.path_length_cutoff,
+            weights=self.converter.weight_attribute if is_weighted else None,
+        )
+        return np.asarray(scores, dtype=np.float64).reshape(graph.node_count)

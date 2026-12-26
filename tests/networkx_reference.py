@@ -1,0 +1,90 @@
+"""NetworkX results used as references; NetworkX's stubs leave some types unknown."""
+
+from collections.abc import Mapping
+from itertools import islice
+
+import networkx as nx
+import numpy as np
+from array_type import Float64Array
+
+from graph_analysis import Graph
+from graph_analysis.interoperability import NetworkxConverter
+
+
+def _array(scores: Mapping[int, float], node_count: int) -> Float64Array:
+    return np.array([scores[node] for node in range(node_count)], dtype=np.float64)
+
+
+class NetworkxReference:
+    def __init__(self, graph: Graph) -> None:
+        self.graph = graph
+        self.converted = NetworkxConverter().to_networkx(graph)
+
+    def distances(self, source: int) -> Float64Array:
+        lengths = nx.single_source_dijkstra_path_length(self.converted, source, weight="weight")
+        return np.array(
+            [lengths.get(node, np.inf) for node in range(self.graph.node_count)], dtype=np.float64
+        )
+
+    def k_shortest_lengths(self, source: int, target: int, count: int) -> list[float]:
+        paths = islice(nx.shortest_simple_paths(self.converted, source, target, "weight"), count)
+        return [float(nx.path_weight(self.converted, path, "weight")) for path in paths]
+
+    def spanning_forest_weight(self, is_maximum: bool) -> tuple[float, int]:
+        simple = self.converted.copy()
+        simple.remove_edges_from(list(nx.selfloop_edges(simple)))
+        forest = (
+            nx.maximum_spanning_tree(simple) if is_maximum else nx.minimum_spanning_tree(simple)
+        )
+        return float(forest.size(weight="weight")), nx.number_connected_components(simple)
+
+    def page_rank(self, personalization: Float64Array) -> Float64Array:
+        scores = nx.pagerank(
+            self.converted,
+            personalization=dict(enumerate(personalization.tolist())),
+            tol=1e-14,
+            max_iter=2000,
+        )
+        return _array(scores, self.graph.node_count)
+
+    def katz(self, attenuation: float) -> Float64Array:
+        scores = nx.katz_centrality(self.converted, alpha=attenuation, tol=1e-14, weight="weight")
+        return _array(scores, self.graph.node_count)
+
+    def eigenvector(self) -> Float64Array:
+        scores = nx.eigenvector_centrality_numpy(self.converted, weight="weight")
+        return _array(scores, self.graph.node_count)
+
+    def largest_component(self) -> list[int]:
+        components: list[set[int]] = list(nx.connected_components(self.converted))
+        return sorted(max(components, key=lambda component: len(component)))
+
+    def closeness(self) -> Float64Array:
+        return _array(
+            nx.closeness_centrality(self.converted, distance="weight"), self.graph.node_count
+        )
+
+    def harmonic(self) -> Float64Array:
+        scores = nx.harmonic_centrality(self.converted, distance="weight")
+        return _array(scores, self.graph.node_count) / (self.graph.node_count - 1)
+
+    def betweenness(self, is_weighted: bool) -> Float64Array:
+        scores = nx.betweenness_centrality(self.converted, weight="weight" if is_weighted else None)
+        return _array(scores, self.graph.node_count)
+
+    def maximum_flow(self, source: int, sink: int) -> float:
+        return float(nx.maximum_flow_value(self.converted, source, sink, capacity="weight"))
+
+    @staticmethod
+    def bipartite_optima(weights: Float64Array) -> tuple[float, int]:
+        left_count = weights.shape[0]
+        converted: nx.Graph[int] = nx.Graph()
+        converted.add_nodes_from(range(left_count + weights.shape[1]))
+        lefts, rights = np.nonzero(~np.isnan(weights))
+        for left, right in zip(lefts.tolist(), rights.tolist(), strict=True):
+            converted.add_edge(left, left_count + right, weight=float(weights[left, right]))
+        best_weight = sum(
+            float(converted[u][v]["weight"]) for u, v in nx.max_weight_matching(converted)
+        )
+        size = len(nx.bipartite.maximum_matching(converted, top_nodes=range(left_count))) // 2
+        return best_weight, size

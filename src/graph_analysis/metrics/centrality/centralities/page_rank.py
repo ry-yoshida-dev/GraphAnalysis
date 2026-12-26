@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+from array_type import Float64Array
+from scipy.sparse import csr_array, diags_array
+
+from ....graphs.graph import Graph
+from ....matrices.type_alias import SparseMatrix
+from ..centrality import Centrality
+from ..dangling_node_policy import DanglingNodePolicy
+from ..linear_system_solver import LinearSystemSolver
+
+
+@dataclass(frozen=True)
+class PageRankCentrality(Centrality):
+    """
+    Stationary distribution of a random surfer who follows an out-edge or teleports.
+
+    With probability ``damping`` the surfer follows an out-edge, chosen in proportion to its
+    weight; otherwise it teleports to a node drawn from the personalization vector ``v``.
+    The ranks solve the linear system ``x = d P^T x + d u (dangling . x) + (1 - d) v``,
+    where ``u`` is where the surfer jumps from a dangling node. The rank-one dangling term is
+    removed exactly by solving with two right-hand sides, ``v`` and ``u``, so every solver
+    works on the sparse ``P^T`` alone.
+
+    Attributes
+    ----------
+    damping : float
+        Probability of following an edge, in ``[0, 1)``.
+    personalization : Float64Array | None
+        Non-negative teleport weights, one per node, with a positive sum; normalized to
+        sum to one. ``None`` teleports uniformly.
+    is_weighted : bool
+        Whether to follow an edge in proportion to its weight, or uniformly over the
+        out-edges. Weighted ranks need non-negative weights.
+    dangling_policy : DanglingNodePolicy
+        Where the surfer goes from a node without out-edges.
+    solver : LinearSystemSolver
+        How the linear system is solved.
+    """
+
+    damping: float = 0.85
+    personalization: Float64Array | None = None
+    is_weighted: bool = True
+    dangling_policy: DanglingNodePolicy = DanglingNodePolicy.PERSONALIZATION
+    solver: LinearSystemSolver = field(default_factory=LinearSystemSolver)
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.damping < 1.0:
+            raise ValueError(f"damping must lie in [0, 1), got {self.damping}")
+        if self.personalization is not None:
+            weights = self.personalization
+            if weights.ndim != 1 or np.any(weights < 0.0) or not weights.sum() > 0.0:
+                raise ValueError(
+                    "personalization must be a non-negative vector with a positive sum"
+                )
+
+    def compute(self, graph: Graph) -> Float64Array:
+        """
+        Score every node.
+
+        Parameters
+        ----------
+        graph : Graph
+            Graph to analyze.
+
+        Returns
+        -------
+        Float64Array
+            Ranks with shape ``(N,)``, summing to one.
+
+        Raises
+        ------
+        ValueError
+            If the personalization does not match the nodes, or the ranks are weighted and a
+            weight is negative.
+        """
+        node_count = graph.node_count
+        if self.personalization is not None and self.personalization.shape != (node_count,):
+            raise ValueError(
+                f"personalization must have one weight per node, got shape "
+                f"{self.personalization.shape} for {node_count} nodes"
+            )
+        if node_count == 0:
+            return np.empty(0, dtype=np.float64)
+        teleport = (
+            np.full(node_count, 1.0 / node_count)
+            if self.personalization is None
+            else self.personalization / self.personalization.sum()
+        )
+        transition_matrix = graph.transition_matrix(self.is_weighted)
+        transition: SparseMatrix = transition_matrix.sparse
+        is_dangling = transition_matrix.is_dangling
+        if self.dangling_policy is DanglingNodePolicy.SELF_LOOP:
+            transition = csr_array(
+                transition + diags_array(is_dangling.astype(np.float64), format="csr")
+            )
+            is_dangling = np.zeros(node_count, dtype=np.bool_)
+        dangling_jump = (
+            np.full(node_count, 1.0 / node_count)
+            if self.dangling_policy is DanglingNodePolicy.UNIFORM
+            else teleport
+        )
+        return self._solve(transition, is_dangling.astype(np.float64), teleport, dangling_jump)
+
+    def _solve(
+        self,
+        transition: SparseMatrix,
+        dangling: Float64Array,
+        teleport: Float64Array,
+        dangling_jump: Float64Array,
+    ) -> Float64Array:
+        damping = self.damping
+        operator: SparseMatrix = csr_array(transition.T)
+        is_shared = dangling_jump is teleport or not np.any(dangling)
+        offsets = teleport if is_shared else np.column_stack([teleport, dangling_jump])
+        solutions = self.solver.solve(operator, damping, offsets)
+        teleport_part = solutions if is_shared else solutions[:, 0]
+        jump_part = solutions if is_shared else solutions[:, 1]
+        # The dangling mass c = dangling . x solves c = (1-d) dangling.y1 + d c dangling.y2.
+        dangling_mass = (
+            (1.0 - damping)
+            * float(dangling @ teleport_part)
+            / (1.0 - damping * float(dangling @ jump_part))
+        )
+        ranks = (1.0 - damping) * teleport_part + damping * dangling_mass * jump_part
+        return ranks / ranks.sum()

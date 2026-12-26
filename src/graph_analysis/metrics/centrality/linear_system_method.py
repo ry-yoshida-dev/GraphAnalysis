@@ -1,0 +1,28 @@
+from enum import Enum
+
+
+class LinearSystemMethod(Enum):
+    """
+    How the fixed point ``x = c M x + b`` of a walk-based centrality is solved.
+
+    PageRank and Katz centrality are both such fixed points, with ``M`` a sparse matrix and
+    ``c`` small enough that ``c M`` has spectral radius below one.
+
+    Attributes
+    ----------
+    DIRECT : LinearSystemMethod
+        Sparse LU factorization of ``I - c M`` with SuperLU. Exact to rounding, with no
+        tolerance to tune; fill-in limits it to graphs of up to a few hundred thousand
+        nodes.
+    GMRES : LinearSystemMethod
+        Restarted GMRES, a Krylov method using sparse products only. Converges in far fewer
+        products than power iteration when ``c`` is close to the limit, such as PageRank
+        with a damping factor near one.
+    POWER_ITERATION : LinearSystemMethod
+        Repeats ``x <- c M x + b``. Each step is one sparse product and the error shrinks
+        by the factor ``c rho(M)`` per step: the classic choice for web-scale graphs.
+    """
+
+    DIRECT = "direct"
+    GMRES = "gmres"
+    POWER_ITERATION = "power_iteration"

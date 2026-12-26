@@ -1,0 +1,17 @@
+# algorithms
+
+## Overview
+
+Algorithms that find structure in a graph. Each is a frozen dataclass configured by its fields, with the method chosen by an Enum where several exist.
+
+## Components
+
+| Component | Description |
+|---|---|
+| [path/](path/README.md) | Shortest paths, nearest sources and the K shortest paths |
+| [traversal/](traversal/README.md) | Breadth-first and depth-first traversal, topological order |
+| [component/](component/README.md) | Weakly and strongly connected components |
+| [spanning_tree/](spanning_tree/README.md) | Minimum and maximum spanning forests |
+| [flow/](flow/README.md) | Maximum flow and minimum cut |
+| [matching/](matching/README.md) | Bipartite matchings by cardinality or weight |
+| [spectral/](spectral/README.md) | Laplacian and adjacency spectra, embeddings and spectral clustering |

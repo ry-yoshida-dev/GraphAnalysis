@@ -1,0 +1,130 @@
+import numpy as np
+import pytest
+
+from graph_analysis import DegreeDirection, EdgeDirection, Graph
+from graph_analysis.metrics import (
+    BetweennessBackend,
+    BetweennessCentrality,
+    ClosenessCentrality,
+    ClosenessVariant,
+    DanglingNodePolicy,
+    DegreeCentrality,
+    EigenvectorCentrality,
+    KatzCentrality,
+    LinearSystemMethod,
+    LinearSystemSolver,
+    PageRankCentrality,
+)
+
+from .conftest import random_graph
+from .networkx_reference import NetworkxReference
+
+
+@pytest.mark.parametrize("method", list(LinearSystemMethod), ids=lambda method: method.name)
+def test_page_rank_matches_networkx(method: LinearSystemMethod, direction: EdgeDirection) -> None:
+    graph = random_graph(150, 500, direction, seed=2)
+    personalization = np.random.default_rng(0).random(150)
+    expected = NetworkxReference(graph).page_rank(personalization)
+    centrality = PageRankCentrality(
+        personalization=personalization, solver=LinearSystemSolver(method)
+    )
+    np.testing.assert_allclose(centrality.compute(graph), expected, atol=1e-11)
+
+
+@pytest.mark.parametrize("policy", list(DanglingNodePolicy), ids=lambda policy: policy.name)
+@pytest.mark.parametrize("method", list(LinearSystemMethod), ids=lambda method: method.name)
+def test_page_rank_matches_google_matrix(
+    policy: DanglingNodePolicy, method: LinearSystemMethod
+) -> None:
+    graph = Graph.from_edges(5, [0, 0, 1, 2, 3], [1, 2, 2, 0, 2], [1.0, 3.0, 1.0, 1.0, 2.0])
+    personalization = np.array([0.5, 0.0, 0.2, 0.1, 0.2])
+    damping = 0.85
+    transition = graph.transition_matrix().to_dense()
+    is_dangling = transition.sum(axis=1) == 0.0
+    match policy:
+        case DanglingNodePolicy.PERSONALIZATION:
+            transition[is_dangling] = personalization
+        case DanglingNodePolicy.UNIFORM:
+            transition[is_dangling] = 1.0 / 5
+        case DanglingNodePolicy.SELF_LOOP:
+            transition[is_dangling, np.flatnonzero(is_dangling)] = 1.0
+    google = damping * transition + (1.0 - damping) * personalization[None, :]
+    values, vectors = np.linalg.eig(google.T)
+    expected = np.real(vectors[:, np.argmax(np.real(values))])
+    expected /= expected.sum()
+    ranks = PageRankCentrality(
+        damping=damping,
+        personalization=personalization,
+        dangling_policy=policy,
+        solver=LinearSystemSolver(method),
+    ).compute(graph)
+    np.testing.assert_allclose(ranks, expected, atol=1e-12)
+
+
+def test_katz_matches_networkx(direction: EdgeDirection) -> None:
+    graph = random_graph(150, 500, direction, seed=3)
+    expected = NetworkxReference(graph).katz(0.05)
+    np.testing.assert_allclose(KatzCentrality(attenuation=0.05).compute(graph), expected)
+    with pytest.raises(ValueError, match="converge"):
+        KatzCentrality(attenuation=1.0).compute(graph)
+
+
+def test_eigenvector_matches_networkx() -> None:
+    graph = random_graph(150, 600, EdgeDirection.UNDIRECTED, seed=5)
+    subgraph = graph.subgraph(NetworkxReference(graph).largest_component())
+    expected = NetworkxReference(subgraph).eigenvector()
+    np.testing.assert_allclose(EigenvectorCentrality().compute(subgraph), expected, atol=1e-10)
+
+
+def test_directed_eigenvector_on_cycle_is_uniform() -> None:
+    cycle = Graph.from_edges(5, [0, 1, 2, 3, 4], [1, 2, 3, 4, 0])
+    np.testing.assert_allclose(EigenvectorCentrality().compute(cycle), np.full(5, 5**-0.5))
+
+
+@pytest.mark.parametrize("variant", list(ClosenessVariant), ids=lambda variant: variant.name)
+def test_closeness_matches_networkx(variant: ClosenessVariant, direction: EdgeDirection) -> None:
+    graph = random_graph(100, 300, direction, seed=6)
+    reference = NetworkxReference(graph)
+    match variant:
+        case ClosenessVariant.CLASSIC:
+            expected = reference.closeness()
+        case ClosenessVariant.HARMONIC:
+            expected = reference.harmonic()
+    actual = ClosenessCentrality(variant, batch_size=17).compute(graph)
+    np.testing.assert_allclose(actual, expected, atol=1e-12)
+
+
+@pytest.mark.parametrize("backend", list(BetweennessBackend), ids=lambda backend: backend.name)
+@pytest.mark.parametrize("is_weighted", [False, True])
+def test_betweenness_matches_networkx(
+    backend: BetweennessBackend, is_weighted: bool, direction: EdgeDirection
+) -> None:
+    graph = random_graph(100, 300, direction, seed=7)
+    expected = NetworkxReference(graph).betweenness(is_weighted)
+    centrality = BetweennessCentrality(backend, is_weighted=is_weighted)
+    np.testing.assert_allclose(centrality.compute(graph), expected, atol=1e-12)
+
+
+def test_degree_centrality() -> None:
+    graph = Graph.from_edges(3, [0, 0], [1, 2])
+    np.testing.assert_array_equal(DegreeCentrality().compute(graph), [1.0, 0.0, 0.0])
+    np.testing.assert_array_equal(
+        DegreeCentrality(DegreeDirection.IN, is_normalized=False).compute(graph), [0, 1, 1]
+    )
+
+
+def test_katz_and_eigenvector_on_dag() -> None:
+    rng = np.random.default_rng(12)
+    pairs = np.sort(rng.integers(0, 200, (800, 2)), axis=1)
+    pairs = pairs[pairs[:, 0] < pairs[:, 1]]
+    graph = Graph.from_edges(200, pairs[:, 0], pairs[:, 1])
+    unchecked = KatzCentrality(is_convergence_checked=False).compute(graph)
+    np.testing.assert_allclose(KatzCentrality().compute(graph), unchecked)
+    np.testing.assert_array_equal(EigenvectorCentrality().compute(graph), np.zeros(200))
+
+
+def test_katz_and_eigenvector_with_zero_weights(direction: EdgeDirection) -> None:
+    graph = Graph.from_edges(5, [0, 1, 2, 3], [1, 2, 3, 1], [0.0, 0.0, 0.0, 0.0], direction)
+    np.testing.assert_array_equal(EigenvectorCentrality().compute(graph), np.zeros(5))
+    katz = KatzCentrality(scaling=None).compute(graph)
+    np.testing.assert_allclose(katz, np.ones(5))

@@ -1,0 +1,102 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "graph-analysis"
+version = "0.0.1"
+authors = [
+  { name = "Ryuto Yoshida" },
+]
+description = "Graph theory on sparse matrices: paths, components, spectra, centrality, flows, and matchings."
+readme = "README.md"
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
+dependencies = [
+    "array-type>=0.1.0",
+    "numpy>=2.0",
+    "scipy>=1.15",
+]
+
+[project.optional-dependencies]
+igraph = [
+    "igraph>=0.11",
+]
+networkx = [
+    "networkx>=3.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/ry-yoshida-dev/GraphAnalysis"
+"Bug Tracker" = "https://github.com/ry-yoshida-dev/GraphAnalysis/issues"
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40.2",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.3",
+    "scipy-stubs>=1.18.1.1",
+    "types-networkx>=3.7.0.20261218",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+graph_analysis = ["py.typed"]
+
+[tool.mypy]
+files = ["src", "tests"]
+strict = true
+python_version = "3.12"
+
+[tool.basedpyright]
+pythonVersion = "3.12"
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+
+# NetworkX's stubs leave some return types unknown; only the reference helpers call it untyped.
+[[tool.basedpyright.executionEnvironments]]
+root = "tests/networkx_reference.py"
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+
+[[tool.basedpyright.executionEnvironments]]
+root = "src"
+
+[[tool.basedpyright.executionEnvironments]]
+root = "tests"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.uv]
+exclude-newer = "7 days"
+
+[tool.uv.sources]
+array-type = { git = "https://github.com/ry-yoshida-dev/ArrayType.git", rev = "9000dfb88da405c2bff976895afdfff6a76096b4" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "D", "ANN", "ISC001", "ISC002", "PGH003"]
+# Only public classes, methods, and functions need docstrings, and multi-line ones are the local style.
+ignore = ["D100", "D104", "D105", "D107", "D200", "D203", "D212", "D213"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D100", "D101", "D102", "D103", "D104"]
