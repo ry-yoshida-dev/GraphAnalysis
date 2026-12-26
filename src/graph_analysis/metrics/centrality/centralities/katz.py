@@ -9,7 +9,7 @@ from ....graphs.graph import Graph
 from ..centrality import Centrality
 from ..linear_system_solver import LinearSystemSolver
 from ..scaling import CentralityScaling
-from ..spectral_radius import spectral_radius
+from ..spectral_radius import perron_root_bounds, spectral_radius
 
 
 @dataclass(frozen=True)
@@ -33,8 +33,13 @@ class KatzCentrality(Centrality):
     scaling : CentralityScaling | None
         How the scores are scaled. ``None`` keeps the raw series sum.
     is_convergence_checked : bool
-        Whether to compute the spectral radius and refuse an attenuation at which the
-        series diverges. Costs one dominant eigenvalue of the nodes on cycles; a DAG, with
+        Whether to refuse an attenuation at which the series diverges. With nonnegative
+        weights no eigenvalue is computed, so periodic graphs such as a directed cycle,
+        whose eigenvalues ARPACK cannot separate, are handled: a few power steps bound
+        ``rho(W)`` from both sides by the Collatz-Wielandt inequality, and when the bounds
+        do not decide, the solution is the proof, since a positive ``x`` with
+        ``x - attenuation W^T x > 0`` gives ``attenuation rho(W) < 1``. With a negative
+        weight the check costs one dominant eigenvalue of the nodes on cycles. A DAG, with
         none, converges at every attenuation.
     solver : LinearSystemSolver
         How the linear system is solved.
@@ -70,17 +75,36 @@ class KatzCentrality(Centrality):
         Raises
         ------
         ValueError
-            If the convergence check finds ``attenuation >= 1 / rho(W)``.
+            If the convergence check finds ``attenuation >= 1 / rho(W)``, or, with
+            nonnegative weights, cannot prove ``attenuation < 1 / rho(W)`` from the solution.
+        ArithmeticError
+            If the iterative solver does not converge, as happens near ``1 / rho(W)``.
         """
         matrix = graph.weight_matrix.sparse if self.is_weighted else graph.adjacency_matrix.sparse
         operator = matrix.T.tocsr()
+        is_nonnegative = bool(np.all(operator.data >= 0.0))
+        is_proof_needed = False
         if self.is_convergence_checked:
-            radius = spectral_radius(operator)
-            if self.attenuation * radius >= 1.0:
-                raise ValueError(
-                    f"attenuation must be below 1 / rho(W) = {1.0 / radius:.6g} for the "
-                    f"series to converge, got {self.attenuation}"
-                )
+            if is_nonnegative:
+                lower, upper = perron_root_bounds(operator)
+                self._check_radius(lower)
+                is_proof_needed = self.attenuation * upper >= 1.0
+            else:
+                self._check_radius(spectral_radius(operator))
         offset = np.full(graph.node_count, self.bias, dtype=np.float64)
         scores = self.solver.solve(operator, self.attenuation, offset)
+        if is_proof_needed:
+            remainder = scores - self.attenuation * (operator @ scores)
+            if not (np.all(scores > 0.0) and np.all(remainder > 0.0)):
+                raise ValueError(
+                    f"attenuation must be below 1 / rho(W) for the series to converge, got "
+                    f"{self.attenuation}: the solution is not a positive fixed point"
+                )
         return scores if self.scaling is None else self.scaling.apply(scores)
+
+    def _check_radius(self, radius: float) -> None:
+        if self.attenuation * radius >= 1.0:
+            raise ValueError(
+                f"attenuation must be below 1 / rho(W) <= {1.0 / radius:.6g} for the series "
+                f"to converge, got {self.attenuation}"
+            )

@@ -15,6 +15,7 @@ from graph_analysis.metrics import (
     LinearSystemSolver,
     PageRankCentrality,
 )
+from graph_analysis.metrics.centrality.spectral_radius import perron_root_bounds
 
 from .conftest import random_graph
 from .networkx_reference import NetworkxReference
@@ -147,3 +148,41 @@ def test_eigenvector_accepts_unequal_components(direction: EdgeDirection) -> Non
     scores = EigenvectorCentrality().compute(graph)
     np.testing.assert_allclose(scores[:3], 0.0, atol=1e-12)
     assert np.all(scores[3:] > 0.0)
+
+
+def test_katz_on_a_weighted_directed_cycle() -> None:
+    # Its eigenvalues share one modulus, which ARPACK cannot separate.
+    rng = np.random.default_rng(12)
+    size = 300
+    weights = rng.uniform(0.5, 2.0, size)
+    nodes = np.arange(size)
+    cycle = Graph.from_edges(size, nodes, (nodes + 1) % size, weights)
+    radius = float(np.exp(np.log(weights).mean()))
+    attenuation = 0.9 / radius
+    # Restarted GMRES stalls on this strongly non-normal matrix, so solve it directly.
+    solver = LinearSystemSolver(LinearSystemMethod.DIRECT)
+    scores = KatzCentrality(attenuation=attenuation, scaling=None, solver=solver).compute(cycle)
+    operator = cycle.weight_matrix.to_dense().T
+    expected = np.linalg.solve(np.eye(size) - attenuation * operator, np.ones(size))
+    np.testing.assert_allclose(scores, expected, rtol=1e-8)
+    with pytest.raises(ValueError, match="converge"):
+        KatzCentrality(attenuation=3.0 / radius).compute(cycle)
+
+
+def test_katz_refuses_divergence_on_a_signed_graph() -> None:
+    graph = Graph.from_edges(3, [0, 1, 2], [1, 2, 0], [2.0, -2.0, 2.0])
+    with pytest.raises(ValueError, match="converge"):
+        KatzCentrality(attenuation=0.6).compute(graph)
+    assert KatzCentrality(attenuation=0.4).compute(graph).shape == (3,)
+
+
+@pytest.mark.parametrize("seed", [40, 41, 42])
+def test_perron_root_bounds_bracket_the_spectral_radius(seed: int) -> None:
+    graph = random_graph(60, 150, EdgeDirection.DIRECTED, seed=seed)
+    matrix = graph.weight_matrix.sparse
+    radius = float(np.max(np.abs(np.linalg.eigvals(matrix.toarray()))))
+    for count in (0, 4, 32):
+        lower, upper = perron_root_bounds(matrix, count)
+        assert lower - 1e-12 <= radius <= upper + 1e-12
+    lower, upper = perron_root_bounds(matrix)
+    assert upper - lower < 0.5 * radius
