@@ -4,6 +4,7 @@ import pytest
 from graph_analysis import EdgeDirection, Graph
 from graph_analysis.algorithms import (
     BiconnectivityFinder,
+    BiconnectivityMethod,
     ComponentFinder,
     ConnectionType,
     GraphTraverser,
@@ -89,6 +90,11 @@ def test_bridges_and_articulation_points_match_networkx(seed: int) -> None:
     result = BiconnectivityFinder().find(graph)
     found = list(zip(result.bridges.sources.tolist(), result.bridges.targets.tolist(), strict=True))
     assert found == reference.bridges()
+    other = BiconnectivityFinder(BiconnectivityMethod.IGRAPH).find(graph)
+    np.testing.assert_array_equal(other.articulation_points, result.articulation_points)
+    np.testing.assert_array_equal(other.bridges.sources, result.bridges.sources)
+    np.testing.assert_array_equal(other.bridges.targets, result.bridges.targets)
+    np.testing.assert_array_equal(other.bridges.weights, result.bridges.weights)
     assert result.articulation_points.tolist() == reference.articulation_points()
 
 

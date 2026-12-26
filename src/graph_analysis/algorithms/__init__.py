@@ -6,7 +6,13 @@ from .community import (
     LeidenObjective,
     LouvainCommunityDetector,
 )
-from .component import Biconnectivity, BiconnectivityFinder, ComponentFinder, ConnectionType
+from .component import (
+    Biconnectivity,
+    BiconnectivityFinder,
+    BiconnectivityMethod,
+    ComponentFinder,
+    ConnectionType,
+)
 from .flow import MaximumFlow, MaximumFlowMethod, MaximumFlowSolver
 from .matching import BipartiteMatcher, BipartiteMatching, BipartiteMatchingObjective
 from .path import (
@@ -42,6 +48,7 @@ __all__ = [
     "ArpackEigenSolver",
     "Biconnectivity",
     "BiconnectivityFinder",
+    "BiconnectivityMethod",
     "BipartiteMatcher",
     "BipartiteMatching",
     "BipartiteMatchingObjective",

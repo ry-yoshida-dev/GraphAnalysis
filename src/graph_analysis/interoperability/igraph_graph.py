@@ -26,6 +26,14 @@ class IgraphGraph(Protocol):
         """Whether the edges have a direction."""
         ...
 
+    def bridges(self) -> list[int]:
+        """Ids of the edges whose removal disconnects the graph."""
+        ...
+
+    def articulation_points(self) -> list[int]:
+        """Vertices whose removal disconnects the graph."""
+        ...
+
     def betweenness(
         self,
         vertices: None = None,
