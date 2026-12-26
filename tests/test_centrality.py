@@ -159,9 +159,7 @@ def test_katz_on_a_weighted_directed_cycle() -> None:
     cycle = Graph.from_edges(size, nodes, (nodes + 1) % size, weights)
     radius = float(np.exp(np.log(weights).mean()))
     attenuation = 0.9 / radius
-    # Restarted GMRES stalls on this strongly non-normal matrix, so solve it directly.
-    solver = LinearSystemSolver(LinearSystemMethod.DIRECT)
-    scores = KatzCentrality(attenuation=attenuation, scaling=None, solver=solver).compute(cycle)
+    scores = KatzCentrality(attenuation=attenuation, scaling=None).compute(cycle)
     operator = cycle.weight_matrix.to_dense().T
     expected = np.linalg.solve(np.eye(size) - attenuation * operator, np.ones(size))
     np.testing.assert_allclose(scores, expected, rtol=1e-8)
@@ -186,3 +184,27 @@ def test_perron_root_bounds_bracket_the_spectral_radius(seed: int) -> None:
         assert lower - 1e-12 <= radius <= upper + 1e-12
     lower, upper = perron_root_bounds(matrix)
     assert upper - lower < 0.5 * radius
+
+
+@pytest.mark.parametrize("ratio", [0.9, 0.99])
+def test_stalled_gmres_hands_over_to_power_iteration(ratio: float) -> None:
+    # Restarted GMRES alone stalls on this strongly non-normal matrix.
+    rng = np.random.default_rng(12)
+    size = 1000
+    weights = rng.uniform(0.5, 2.0, size)
+    nodes = np.arange(size)
+    matrix = Graph.from_edges(size, nodes, (nodes + 1) % size, weights).weight_matrix.sparse
+    factor = ratio / float(np.exp(np.log(weights).mean()))
+    offset = np.ones(size)
+    solution = LinearSystemSolver().solve(matrix, factor, offset)
+    residual = solution - factor * (matrix @ solution) - offset
+    assert np.linalg.norm(residual) <= 1e-10 * np.linalg.norm(offset)
+    with pytest.raises(ArithmeticError, match="diverged"):
+        LinearSystemSolver().solve(matrix, 1.5 * factor / ratio, offset)
+
+
+def test_linear_system_solver_validates_gmres_settings() -> None:
+    with pytest.raises(ValueError, match="restart_length"):
+        LinearSystemSolver(restart_length=0)
+    with pytest.raises(ValueError, match="stagnation_ratio"):
+        LinearSystemSolver(stagnation_ratio=0.0)

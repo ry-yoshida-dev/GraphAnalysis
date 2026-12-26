@@ -17,10 +17,10 @@ class LinearSystemMethod(Enum):
     GMRES : LinearSystemMethod
         Restarted GMRES, a Krylov method using sparse products only; the default. Converges
         in far fewer products than power iteration when ``c`` is close to the limit, such
-        as PageRank with a damping factor near one. It can stall on strongly non-normal
-        matrices whose eigenvalues ring the origin, such as a long directed cycle with
-        uneven weights at an attenuation near ``1 / rho(M)``; power iteration, whose
-        progress per step is guaranteed, or the direct method then succeeds.
+        as PageRank with a damping factor near one. Restarting can stall it on strongly
+        non-normal matrices, such as a long directed cycle with uneven weights at an
+        attenuation near ``1 / rho(M)``; a stalled solve hands over to power iteration,
+        which converges whenever ``rho(c M) < 1``.
     POWER_ITERATION : LinearSystemMethod
         Repeats ``x <- c M x + b``. Each step is one sparse product and the error shrinks
         by the factor ``c rho(M)`` per step: the classic choice for web-scale graphs.

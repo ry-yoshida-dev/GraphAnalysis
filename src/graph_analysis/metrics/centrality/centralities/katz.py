@@ -6,6 +6,7 @@ import numpy as np
 from array_type import Float64Array
 
 from ....graphs.graph import Graph
+from ....matrices.type_alias import SparseMatrix
 from ..centrality import Centrality
 from ..linear_system_solver import LinearSystemSolver
 from ..scaling import CentralityScaling
@@ -78,7 +79,8 @@ class KatzCentrality(Centrality):
             If the convergence check finds ``attenuation >= 1 / rho(W)``, or, with
             nonnegative weights, cannot prove ``attenuation < 1 / rho(W)`` from the solution.
         ArithmeticError
-            If the iterative solver does not converge, as happens near ``1 / rho(W)``.
+            If the iterative solver does not converge, or, near ``1 / rho(W)``, the scores
+            span so many orders of magnitude that float64 cannot prove convergence.
         """
         matrix = graph.weight_matrix.sparse if self.is_weighted else graph.adjacency_matrix.sparse
         operator = matrix.T.tocsr()
@@ -94,13 +96,27 @@ class KatzCentrality(Centrality):
         offset = np.full(graph.node_count, self.bias, dtype=np.float64)
         scores = self.solver.solve(operator, self.attenuation, offset)
         if is_proof_needed:
-            remainder = scores - self.attenuation * (operator @ scores)
-            if not (np.all(scores > 0.0) and np.all(remainder > 0.0)):
-                raise ValueError(
-                    f"attenuation must be below 1 / rho(W) for the series to converge, got "
-                    f"{self.attenuation}: the solution is not a positive fixed point"
-                )
+            self._prove_convergence(operator, scores)
         return scores if self.scaling is None else self.scaling.apply(scores)
+
+    def _prove_convergence(self, operator: SparseMatrix, scores: Float64Array) -> None:
+        walked = self.attenuation * np.asarray(operator @ scores, dtype=np.float64)
+        remainder = scores - walked
+        if np.all(scores > 0.0) and np.all(remainder > 0.0):
+            return
+        # Rounding of the product and the subtraction, a few units in the last place.
+        rounding = 4.0 * np.finfo(np.float64).eps * (np.abs(scores) + np.abs(walked))
+        if np.all(scores > 0.0) and np.all(remainder >= -rounding):
+            raise ArithmeticError(
+                f"cannot prove attenuation {self.attenuation} below 1 / rho(W) in float64: the "
+                f"scores span {np.log10(scores.max() / scores.min()):.0f} orders of magnitude, "
+                f"so the bias vanishes in rounding; lower the attenuation, or set "
+                f"is_convergence_checked=False to accept the scores unproven"
+            )
+        raise ValueError(
+            f"attenuation must be below 1 / rho(W) for the series to converge, got "
+            f"{self.attenuation}: the solution is not a positive fixed point"
+        )
 
     def _check_radius(self, radius: float) -> None:
         if self.attenuation * radius >= 1.0:
