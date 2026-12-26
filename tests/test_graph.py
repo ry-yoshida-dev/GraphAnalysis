@@ -46,6 +46,36 @@ def test_repeated_edges_merge(rule: EdgeMergeRule, expected: float) -> None:
     np.testing.assert_array_equal(graph.edge_weights([0], [1]), [expected])
 
 
+@pytest.mark.parametrize("rule", list(EdgeMergeRule), ids=lambda rule: rule.name)
+def test_merged_matrix_matches_key_merge(rule: EdgeMergeRule) -> None:
+    rng = np.random.default_rng(7)
+    rows = rng.integers(0, 30, 2000)
+    columns = rng.integers(0, 40, 2000)
+    weights = rng.choice(np.array([0.0, 1.0, 2.5, -3.0]), 2000)
+    matrix = rule.merged_matrix(weights, rows, columns, (35, 40))
+    keys, expected = rule.merge(rows * 40 + columns, weights)
+    assert matrix.has_canonical_format
+    np.testing.assert_array_equal(matrix.indptr, np.searchsorted(keys, np.arange(36) * 40))
+    np.testing.assert_array_equal(matrix.indices, keys % 40)
+    np.testing.assert_allclose(matrix.data, expected)
+
+
+def test_undirected_merge_keeps_zero_weight_edges_symmetric() -> None:
+    graph = Graph.from_edges(
+        3,
+        [0, 1, 2, 2],
+        [1, 0, 2, 1],
+        [0.0, 0.0, 5.0, 1.0],
+        EdgeDirection.UNDIRECTED,
+        EdgeMergeRule.MAXIMUM,
+    )
+    assert graph.edge_count == 3
+    np.testing.assert_array_equal(
+        graph.weight_matrix.to_dense(), [[0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 5.0]]
+    )
+    np.testing.assert_array_equal(graph.edge_weights([0, 1], [1, 0]), [0.0, 0.0])
+
+
 def test_to_undirected_merges_both_directions() -> None:
     graph = Graph.from_edges(3, [0, 1, 1], [1, 0, 2], [1.0, 4.0, 2.0])
     undirected = graph.to_undirected(EdgeMergeRule.MINIMUM)

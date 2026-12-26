@@ -3,9 +3,8 @@ from __future__ import annotations
 import numpy as np
 from array_type import Float64Array, IndexArray
 from numpy.typing import ArrayLike
-from scipy.sparse import csr_array
 
-from .coordinates import coordinate_matrix, stored_coordinates
+from .coordinates import canonical_matrix, stored_coordinates
 from .stored_entries import stored_entries
 from .type_alias import SparseInput, SparseMatrix
 
@@ -32,10 +31,7 @@ class GraphMatrix:
     """
 
     def __init__(self, matrix: SparseInput) -> None:
-        entries = csr_array(matrix).tocoo()
-        canonical = coordinate_matrix(
-            entries.data, entries.row, entries.col, (entries.shape[0], entries.shape[1])
-        )
+        canonical = canonical_matrix(matrix)
         if not np.all(np.isfinite(canonical.data)):
             raise ValueError(f"{type(self).__name__} entries must be finite")
         for array in (canonical.data, canonical.indices, canonical.indptr):

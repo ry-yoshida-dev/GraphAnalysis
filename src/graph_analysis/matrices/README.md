@@ -13,5 +13,5 @@ The matrices that describe a graph. Each is a `GraphMatrix`: a canonical, read-o
 | [degree_direction.py](degree_direction.py) | `DegreeDirection`, which edges count toward a degree |
 | [laplacian_normalization.py](laplacian_normalization.py) | `LaplacianNormalization`, unnormalized, symmetric or random walk |
 | [type_alias.py](type_alias.py) | `SparseMatrix` and `SparseInput` |
-| [coordinates.py](coordinates.py) | Builds a canonical CSR array from coordinates |
+| [coordinates.py](coordinates.py) | Builds canonical CSR arrays from coordinates or other sparse matrices, keeping repeated coordinates side by side for merging |
 | [stored_entries.py](stored_entries.py) | Looks up stored entries by binary search |

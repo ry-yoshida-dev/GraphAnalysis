@@ -78,8 +78,8 @@ class BipartiteGraph:
         """
         if left_count < 0 or right_count < 0:
             raise ValueError(f"node counts must be non-negative, got {left_count}, {right_count}")
-        rows = selected_nodes(lefts, left_count).astype(np.int64)
-        columns = selected_nodes(rights, right_count).astype(np.int64)
+        rows = selected_nodes(lefts, left_count)
+        columns = selected_nodes(rights, right_count)
         weight_array = (
             np.ones(rows.shape, dtype=np.float64)
             if weights is None
@@ -90,12 +90,8 @@ class BipartiteGraph:
                 f"lefts, rights and weights must have the same shape, got {rows.shape}, "
                 f"{columns.shape} and {weight_array.shape}"
             )
-        rows, columns, merged = merge_rule.merge_coordinates(
-            rows, columns, weight_array, right_count
-        )
-        return cls(
-            BiadjacencyMatrix.from_coordinates(left_count, right_count, rows, columns, merged)
-        )
+        merged = merge_rule.merged_matrix(weight_array, rows, columns, (left_count, right_count))
+        return cls(BiadjacencyMatrix(merged))
 
     @property
     def biadjacency_matrix(self) -> BiadjacencyMatrix:
