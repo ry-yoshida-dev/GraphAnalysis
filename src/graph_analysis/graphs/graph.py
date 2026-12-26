@@ -15,7 +15,7 @@ from ..matrices import (
     TransitionMatrix,
     WeightMatrix,
 )
-from ..matrices.coordinates import index_dtype
+from ..matrices.coordinates import grouped_matrix, index_dtype
 from ..node_selection import selected_nodes
 from .edge_direction import EdgeDirection
 from .edge_list import EdgeList
@@ -133,17 +133,26 @@ class Graph:
         dtype = index_dtype((node_count, node_count), 2 * source_array.size)
         rows = selected_nodes(source_array, node_count).astype(dtype, copy=False)
         columns = selected_nodes(target_array, node_count).astype(dtype, copy=False)
-        if not direction.is_directed:
-            # Both triangles receive the same repeated entries, so merging after mirroring
-            # leaves the matrix symmetric.
-            is_off_diagonal = rows != columns
-            rows, columns = (
-                np.concatenate([rows, columns[is_off_diagonal]]),
-                np.concatenate([columns, rows[is_off_diagonal]]),
-            )
-            weight_array = np.concatenate([weight_array, weight_array[is_off_diagonal]])
-        merged = merge_rule.merged_matrix(weight_array, rows, columns, (node_count, node_count))
-        return cls(WeightMatrix(merged), direction)
+        shape = (node_count, node_count)
+        if direction.is_directed:
+            merged = merge_rule.merged_matrix(weight_array, rows, columns, shape)
+            return cls(WeightMatrix(merged), direction)
+        # Repeated edges merge once, in the upper triangle, and the merged weights are
+        # mirrored: merging both triangles could add the same weights in another order
+        # and round them differently.
+        upper = merge_rule.merged_matrix(
+            weight_array, np.minimum(rows, columns), np.maximum(rows, columns), shape
+        ).tocoo()
+        upper_rows = upper.row.astype(dtype, copy=False)
+        upper_columns = upper.col.astype(dtype, copy=False)
+        is_off_diagonal = upper_rows != upper_columns
+        mirrored = grouped_matrix(
+            np.concatenate([upper.data, upper.data[is_off_diagonal]]),
+            np.concatenate([upper_rows, upper_columns[is_off_diagonal]]),
+            np.concatenate([upper_columns, upper_rows[is_off_diagonal]]),
+            shape,
+        )
+        return cls(WeightMatrix(mirrored), direction)
 
     @classmethod
     def from_dense(

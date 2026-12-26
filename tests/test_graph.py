@@ -190,3 +190,20 @@ def test_undirected_round_trip_keeps_weights() -> None:
     graph = Graph.from_edges(4, [0, 1, 2], [1, 2, 3], [1.0, 2.0, 3.0], EdgeDirection.UNDIRECTED)
     restored = graph.to_directed().to_undirected()
     np.testing.assert_array_equal(restored.weight_matrix.to_dense(), graph.weight_matrix.to_dense())
+
+
+def test_undirected_repeated_edges_sum_symmetrically() -> None:
+    rng = np.random.default_rng(4)
+    sources = rng.integers(0, 7, 14)
+    targets = rng.integers(0, 7, 14)
+    weights = rng.uniform(0.2, 1.5, 14)
+    graph = Graph.from_edges(7, sources, targets, weights, EdgeDirection.UNDIRECTED)
+    dense = graph.weight_matrix.to_dense()
+    np.testing.assert_array_equal(dense, dense.T)
+    expected = np.zeros((7, 7))
+    np.add.at(expected, (sources, targets), weights)
+    is_off_diagonal = sources != targets
+    np.add.at(
+        expected, (targets[is_off_diagonal], sources[is_off_diagonal]), weights[is_off_diagonal]
+    )
+    np.testing.assert_allclose(dense, expected)
