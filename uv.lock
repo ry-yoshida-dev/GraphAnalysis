@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-19T22:42:35.957945Z"
+exclude-newer = "2026-12-19T22:42:36.872633Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -175,7 +175,7 @@ requires-dist = [
     { name = "dataclass-initializer", specifier = ">=0.2.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "igraph", marker = "extra == 'igraph'", specifier = ">=1.0" },
     { name = "networkx", marker = "extra == 'networkx'", specifier = ">=3.4" },
-    { name = "numpy", specifier = ">=2.0" },
+    { name = "numpy", specifier = ">=2.2" },
     { name = "parameter-validator", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "scipy", specifier = ">=1.15" },
 ]

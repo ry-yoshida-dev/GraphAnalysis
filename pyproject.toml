@@ -21,7 +21,7 @@ classifiers = [
 dependencies = [
     "array-type>=0.1.0",
     "dataclass-initializer>=0.2.0",
-    "numpy>=2.0",
+    "numpy>=2.2",
     "parameter-validator>=0.1.0",
     "scipy>=1.15",
 ]
