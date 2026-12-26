@@ -19,7 +19,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "array-type @ git+https://github.com/ry-yoshida-dev/ArrayType.git@9000dfb88da405c2bff976895afdfff6a76096b4",
+    "array-type>=0.1.0",
     "numpy>=2.0",
     "scipy>=1.15",
 ]
@@ -65,6 +65,7 @@ reportMissingTypeStubs = false
 
 # NetworkX's stubs leave some return types unknown; only the benchmarks and the test reference
 # helpers call it untyped.
+
 [[tool.basedpyright.executionEnvironments]]
 root = "benchmarks"
 reportUnknownMemberType = false
@@ -90,6 +91,15 @@ filterwarnings = ["error"]
 
 [tool.uv]
 exclude-newer = "7 days"
+exclude-newer-package = {array-type = false}
+
+[[tool.uv.index]]
+name = "ry-yoshida-dev"
+url = "https://ry-yoshida-dev.github.io/python-index/simple/"
+explicit = true
+
+[tool.uv.sources]
+array-type = {index = "ry-yoshida-dev"}
 
 [tool.ruff]
 line-length = 100
