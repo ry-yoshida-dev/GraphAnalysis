@@ -1,0 +1,23 @@
+cluster_count: 2
+normalization: symmetric
+is_row_normalized: true
+is_weighted: true
+assignment:
+  method: kmeans
+  parameters:
+    restart_count: 10
+    max_iterations: 300
+    tolerance: 1.0e-08
+    random_seed: 0
+solver:
+  method: auto
+  parameters:
+    dense_size_limit: 2000
+    arpack:
+      tolerance: 0.0
+      max_iterations: null
+      lanczos_vector_count: null
+      spectral_transform: auto
+      fill_ratio_limit: 1.0
+      relative_shift: 0.0001
+      random_seed: 0

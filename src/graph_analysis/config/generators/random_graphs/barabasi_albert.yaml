@@ -1,0 +1,5 @@
+method: barabasi_albert
+parameters:
+  node_count: 100
+  attachment_count: 2
+  random_seed: 0

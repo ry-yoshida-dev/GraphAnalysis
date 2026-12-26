@@ -1,0 +1,3 @@
+method: auto
+is_weighted: true
+distance_limit: .inf

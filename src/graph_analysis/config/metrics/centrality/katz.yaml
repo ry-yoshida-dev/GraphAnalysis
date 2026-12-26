@@ -1,0 +1,13 @@
+method: katz
+parameters:
+  attenuation: 0.1
+  bias: 1.0
+  is_weighted: true
+  scaling: unit_length
+  is_convergence_checked: true
+  solver:
+    method: gmres
+    tolerance: 1.0e-12
+    max_iterations: 1000
+    restart_length: 20
+    stagnation_ratio: 0.9

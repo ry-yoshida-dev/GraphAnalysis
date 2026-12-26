@@ -129,3 +129,23 @@ builder = KNearestNeighborGraphBuilder(8, weighter=EdgeWeighter(EdgeWeighting.GA
 clusters = SpectralClustering(cluster_count=2).fit(builder.build(points))
 print(np.bincount(clusters))  # [500 500]
 ```
+
+Every settings dataclass builds from a Hydra or OmegaConf section through DataclassInitializer or DictConfigHandler. [src/graph_analysis/config/](src/graph_analysis/config/README.md) ships a YAML preset for each with every parameter at its default:
+
+```python
+from dataclass_initializer import DataclassInitializer
+from omegaconf import OmegaConf
+
+from graph_analysis.generators import GraphModelConfig
+from graph_analysis.metrics import CentralityConfig
+
+section = OmegaConf.create(
+    """
+    model: {method: erdos_renyi, parameters: {node_count: 200, edge_probability: 0.05}}
+    ranking: {method: page_rank, parameters: {damping: 0.9}}
+    """
+)
+graph = DataclassInitializer.build(GraphModelConfig, section.model).build().generate()
+scores = DataclassInitializer.build(CentralityConfig, section.ranking).build().compute(graph)
+print(scores.shape)  # (200,)
+```

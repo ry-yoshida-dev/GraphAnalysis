@@ -1,0 +1,6 @@
+method: lobpcg
+parameters:
+  tolerance: null
+  max_iterations: 5000
+  is_jacobi_preconditioned: true
+  random_seed: 0

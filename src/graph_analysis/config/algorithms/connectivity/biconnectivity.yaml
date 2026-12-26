@@ -1,0 +1,4 @@
+method: hopcroft_tarjan
+converter:
+  weight_attribute: weight
+  default_weight: 1.0

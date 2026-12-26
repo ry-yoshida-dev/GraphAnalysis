@@ -1,0 +1,14 @@
+normalization: unnormalized
+is_weighted: true
+solver:
+  method: auto
+  parameters:
+    dense_size_limit: 2000
+    arpack:
+      tolerance: 0.0
+      max_iterations: null
+      lanczos_vector_count: null
+      spectral_transform: auto
+      fill_ratio_limit: 1.0
+      relative_shift: 0.0001
+      random_seed: 0

@@ -1,0 +1,12 @@
+method: betweenness
+parameters:
+  is_weighted: false
+  is_normalized: true
+  solver:
+    method: networkx
+    parameters:
+      sample_count: null
+      random_seed: 0
+      converter:
+        weight_attribute: weight
+        default_weight: 1.0

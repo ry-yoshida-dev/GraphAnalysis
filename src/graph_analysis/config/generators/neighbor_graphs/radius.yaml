@@ -1,0 +1,8 @@
+method: radius
+parameters:
+  radius: 1.0
+  weighter:
+    weighting: distance
+    bandwidth: null
+  distance:
+    order: 2.0

@@ -1,0 +1,6 @@
+method: discretization
+parameters:
+  restart_count: 30
+  max_iterations: 20
+  tolerance: 1.0e-12
+  random_seed: 0

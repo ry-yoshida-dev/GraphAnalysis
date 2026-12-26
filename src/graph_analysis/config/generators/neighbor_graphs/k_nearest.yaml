@@ -1,0 +1,9 @@
+method: k_nearest
+parameters:
+  neighbor_count: 10
+  relation: union
+  weighter:
+    weighting: distance
+    bandwidth: null
+  distance:
+    order: 2.0

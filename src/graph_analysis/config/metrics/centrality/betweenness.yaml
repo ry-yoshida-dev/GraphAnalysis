@@ -1,0 +1,11 @@
+method: betweenness
+parameters:
+  is_weighted: false
+  is_normalized: true
+  solver:
+    method: igraph
+    parameters:
+      path_length_cutoff: null
+      converter:
+        weight_attribute: weight
+        default_weight: 1.0

@@ -1,0 +1,11 @@
+method: leiden
+parameters:
+  objective: modularity
+  resolution: 1.0
+  beta: 0.01
+  iteration_count: 2
+  random_seed: 0
+  is_weighted: true
+  converter:
+    weight_attribute: weight
+    default_weight: 1.0

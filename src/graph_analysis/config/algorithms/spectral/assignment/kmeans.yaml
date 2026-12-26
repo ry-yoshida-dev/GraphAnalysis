@@ -1,0 +1,6 @@
+method: kmeans
+parameters:
+  restart_count: 10
+  max_iterations: 300
+  tolerance: 1.0e-08
+  random_seed: 0

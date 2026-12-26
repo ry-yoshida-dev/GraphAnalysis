@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from enum import Enum, auto
+from enum import Enum
 
 
 class SpectralTransform(Enum):
@@ -21,6 +21,6 @@ class SpectralTransform(Enum):
         sparse LU factorization, then a few iterations.
     """
 
-    AUTO = auto()
-    NONE = auto()
-    SHIFT_INVERT = auto()
+    AUTO = "auto"
+    NONE = "none"
+    SHIFT_INVERT = "shift_invert"

@@ -26,3 +26,5 @@ Unit tests. Results are checked against NetworkX, SciPy and closed-form values.
 | [test_labels.py](test_labels.py) | Node labels, labeled graphs and labeled NetworkX conversion |
 | [test_parameter_validation.py](test_parameter_validation.py) | Settings reject values of the wrong type, NaN and out-of-range seeds |
 | [test_method_config.py](test_method_config.py) | Every method of every family builds through its `MethodConfig`, from code and from config sections |
+| [presets.py](presets.py) | `PRESETS`, every YAML preset and the settings it must build |
+| [test_config_presets.py](test_config_presets.py) | Every preset is listed, writes every parameter and builds its settings |

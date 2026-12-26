@@ -1,0 +1,11 @@
+method: page_rank
+parameters:
+  damping: 0.85
+  is_weighted: true
+  dangling_policy: personalization
+  solver:
+    method: gmres
+    tolerance: 1.0e-12
+    max_iterations: 1000
+    restart_length: 20
+    stagnation_ratio: 0.9

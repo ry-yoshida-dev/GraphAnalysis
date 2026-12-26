@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -41,6 +41,7 @@ Homepage = "https://github.com/ry-yoshida-dev/GraphAnalysis"
 [dependency-groups]
 dev = [
     "basedpyright>=1.40.2",
+    "dictconfig-handler>=0.2.0",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.3",
@@ -52,7 +53,7 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-graph_analysis = ["py.typed"]
+graph_analysis = ["py.typed", "config/**/*.yaml"]
 
 [tool.mypy]
 files = ["src", "tests", "benchmarks"]
@@ -93,7 +94,7 @@ filterwarnings = ["error"]
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false, dataclass-initializer = false, parameter-validator = false}
+exclude-newer-package = {array-type = false, dataclass-initializer = false, dictconfig-handler = false, parameter-validator = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -102,6 +103,7 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 [tool.uv.sources]
 array-type = {index = "ry-yoshida-dev"}
 dataclass-initializer = {index = "ry-yoshida-dev"}
+dictconfig-handler = {index = "ry-yoshida-dev"}
 parameter-validator = {index = "ry-yoshida-dev"}
 
 [tool.ruff]

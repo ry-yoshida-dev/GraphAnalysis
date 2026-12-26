@@ -1,0 +1,5 @@
+method: degree
+parameters:
+  direction: out
+  is_weighted: false
+  is_normalized: true

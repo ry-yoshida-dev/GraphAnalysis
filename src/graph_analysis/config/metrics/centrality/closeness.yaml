@@ -1,0 +1,10 @@
+method: closeness
+parameters:
+  variant: classic
+  direction: incoming
+  is_wasserman_faust_scaled: true
+  path_finder:
+    method: auto
+    is_weighted: true
+    distance_limit: .inf
+  batch_size: 512

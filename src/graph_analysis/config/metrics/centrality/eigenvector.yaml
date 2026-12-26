@@ -1,0 +1,9 @@
+method: eigenvector
+parameters:
+  is_weighted: true
+  scaling: unit_length
+  tolerance: 0.0
+  max_iterations: null
+  random_seed: 0
+  is_uniqueness_checked: true
+  degeneracy_tolerance: 1.0e-08

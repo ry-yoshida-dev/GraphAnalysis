@@ -1,0 +1,13 @@
+method: stochastic_block
+parameters:
+  node_blocks:
+  - size: 50
+    edge_probabilities:
+    - 0.3
+    - 0.01
+  - size: 50
+    edge_probabilities:
+    - 0.01
+    - 0.3
+  direction: undirected
+  random_seed: 0
