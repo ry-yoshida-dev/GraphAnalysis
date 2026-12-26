@@ -22,7 +22,7 @@ Each algorithm is a frozen dataclass configured by its fields. Where several met
 |---|---|
 | [graphs/](src/graph_analysis/graphs/README.md) | `Graph`, `BipartiteGraph`, `LabeledGraph`, node partitions, and how repeated edges merge |
 | [matrices/](src/graph_analysis/matrices/README.md) | The `*Matrix` classes |
-| [algorithms/](src/graph_analysis/algorithms/README.md) | Shortest and K shortest paths, traversal, topological order, components, bridges and articulation points, spanning forests, maximum flow and minimum cut, Potts labeling by alpha-expansion, bipartite matching, community detection (Leiden, Louvain), spectra and spectral clustering |
+| [algorithms/](src/graph_analysis/algorithms/README.md) | Shortest and K shortest paths, traversal, topological order, components, bridges and articulation points, spanning forests, maximum flow and minimum cut, labeling by alpha-expansion with Potts or custom pairwise costs, bipartite matching, community detection (Leiden, Louvain), spectra and spectral clustering |
 | [metrics/](src/graph_analysis/metrics/README.md) | Degree, PageRank, eigenvector, Katz, closeness and betweenness centrality; triangles, clustering coefficients and core numbers; modularity |
 | [generators/](src/graph_analysis/generators/README.md) | k-nearest-neighbor and radius graphs of point clouds; Erdos-Renyi, stochastic block and Barabasi-Albert models |
 | [interoperability/](src/graph_analysis/interoperability/README.md) | Conversion to and from NetworkX and python-igraph |

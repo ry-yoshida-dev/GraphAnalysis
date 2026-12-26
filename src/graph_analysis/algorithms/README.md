@@ -14,6 +14,6 @@ Algorithms that find structure in a graph. Each is a frozen dataclass configured
 | [community/](community/README.md) | Community detection by Leiden or Louvain |
 | [spanning_tree/](spanning_tree/README.md) | Minimum and maximum spanning forests |
 | [flow/](flow/README.md) | Maximum flow and minimum cut, also with real terminal capacities |
-| [labeling/](labeling/README.md) | Potts labelings by alpha-expansion |
+| [labeling/](labeling/README.md) | Labelings by alpha-expansion with Potts or custom pairwise costs |
 | [matching/](matching/README.md) | Bipartite matchings by cardinality or weight |
 | [spectral/](spectral/README.md) | Laplacian and adjacency spectra, embeddings and spectral clustering |

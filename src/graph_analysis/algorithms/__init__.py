@@ -20,7 +20,7 @@ from .flow import (
     TerminalCut,
     TerminalCutSolver,
 )
-from .labeling import AlphaExpansion, LabelCosts, Labeling
+from .labeling import AlphaExpansion, LabelCosts, Labeling, PairwiseCost, PottsCost
 from .matching import BipartiteMatcher, BipartiteMatching, BipartiteMatchingObjective
 from .path import (
     KShortestPathFinder,
@@ -84,6 +84,8 @@ __all__ = [
     "MaximumFlow",
     "MaximumFlowMethod",
     "MaximumFlowSolver",
+    "PairwiseCost",
+    "PottsCost",
     "NearestSourceFinder",
     "NearestSources",
     "RankedPaths",

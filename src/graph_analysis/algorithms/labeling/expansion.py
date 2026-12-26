@@ -10,21 +10,25 @@ from ...graphs.graph import Graph
 from ..flow.method import MaximumFlowMethod
 from ..flow.terminal_solver import TerminalCutSolver
 from .costs import LabelCosts
+from .pairwise import PairwiseCost
+from .potts import PottsCost
 from .result import Labeling
 
 
 @dataclass(frozen=True)
 class AlphaExpansion:
     """
-    Labels of least Potts energy found by alpha-expansion (Boykov et al., 2001).
+    Labels of least energy found by alpha-expansion (Boykov et al., 2001).
 
-    The energy sums the cost of every node's label and, for every edge whose ends take
-    different labels, the edge's weight; a node without a label differs from all. Each
-    expansion move lets every node that may take a label switch to it at once, the best
+    The energy sums the cost of every node's label and the pairwise cost of the labels at
+    the ends of every edge: by default the Potts model, the edge's weight when its ends
+    take different labels, where a node without a label differs from all. Each expansion
+    move lets every node that may take a label switch to it at once, the best
     such move being a minimum cut (Kolmogorov and Zabih, 2004). A move is kept only if it
     lowers the energy. Moves repeat over the labels until every label in a row fails, a
     whole cycle lowers the energy by less than the tolerance, or the cycles run out. The
-    result is within twice the optimum's energy for non-negative weights.
+    result is within twice the optimum's energy for the Potts model, and within a constant
+    factor for any metric.
 
     Attributes
     ----------
@@ -47,21 +51,31 @@ class AlphaExpansion:
         if not self.cycle_tolerance >= 0.0:
             raise ValueError("cycle_tolerance must be non-negative")
 
-    def solve(self, graph: Graph, costs: LabelCosts, initial: ArrayLike | None = None) -> Labeling:
+    def solve(
+        self,
+        graph: Graph,
+        costs: LabelCosts,
+        initial: ArrayLike | None = None,
+        pairwise: PairwiseCost | None = None,
+    ) -> Labeling:
         """
-        Minimize the Potts energy.
+        Minimize the energy.
 
         Parameters
         ----------
         graph : Graph
-            Graph whose edge weights are the non-negative costs of a label change along
-            each edge. Self-loops are ignored; in a directed graph, the two directions of
-            a pair of nodes add up.
+            Graph whose edges carry the pairwise terms, listed as :meth:`Graph.edges`
+            lists them without self-loops; in a directed graph, the two directions of a
+            pair of nodes are separate terms. Without a pairwise cost, the edge weights are
+            the non-negative costs of a label change along each edge.
         costs : LabelCosts
             Allowed labels of every node with their costs.
         initial : ArrayLike | None
             Starting label of every node, with shape ``(N,)``, one of its allowed labels
             or -1 for nodes with none; ``None`` starts from the cheapest labels.
+        pairwise : PairwiseCost | None
+            Cost of the labels at the ends of every edge; ``None`` is the Potts model of
+            the edge weights.
 
         Returns
         -------
@@ -80,13 +94,14 @@ class AlphaExpansion:
         is_pair = np.not_equal(edges.sources, edges.targets)
         first, second = edges.sources[is_pair], edges.targets[is_pair]
         weights: FloatArray = np.asarray(edges.weights[is_pair], dtype=np.float64)
-        if np.any(weights < 0.0):
+        if pairwise is None and np.any(weights < 0.0):
             raise ValueError("edge weights must be non-negative")
+        terms = PottsCost(weights) if pairwise is None else pairwise
         labels: IndexArray = (
             costs.minimum_labels() if initial is None else np.asarray(initial, dtype=np.intp).copy()
         )
         current = costs.costs_of(labels)
-        energy = self._energy(current, labels, first, second, weights)
+        energy = self._energy(current, labels, first, second, terms)
         starts = costs.label_starts
         label_count = costs.label_count
         # Labels tried in a row without a move: once all fail, the labeling is final.
@@ -110,12 +125,12 @@ class AlphaExpansion:
                     current,
                     first,
                     second,
-                    weights,
+                    terms,
                 )
                 if moved is None:
                     continue
                 new_labels, new_current = moved
-                new_energy = self._energy(new_current, new_labels, first, second, weights)
+                new_energy = self._energy(new_current, new_labels, first, second, terms)
                 # Only a decrease beyond rounding counts as a move.
                 if new_energy < energy - 1e-12 * max(abs(energy), 1.0):
                     labels, current, energy = new_labels, new_current, new_energy
@@ -130,11 +145,12 @@ class AlphaExpansion:
         labels: IndexArray,
         first: IndexArray,
         second: IndexArray,
-        weights: FloatArray,
+        terms: PairwiseCost,
     ) -> float:
-        """Return the data costs plus the weights of the edges across labels."""
-        is_cut = np.not_equal(labels[first], labels[second])
-        return float(np.sum(current)) + float(np.sum(weights[is_cut]))
+        """Return the data costs plus the pairwise costs."""
+        edges = np.arange(len(first), dtype=np.intp)
+        pair_costs = terms.costs(edges, labels[first], labels[second])
+        return float(np.sum(current)) + float(np.sum(pair_costs))
 
     def _expand(
         self,
@@ -145,17 +161,17 @@ class AlphaExpansion:
         current: FloatArray,
         first: IndexArray,
         second: IndexArray,
-        weights: FloatArray,
+        terms: PairwiseCost,
     ) -> tuple[IndexArray, FloatArray] | None:
         """
         Return the labels and costs after the best expansion of a label, if any.
 
-        A node that may switch has x = 1 if it does. The Potts term of an edge of weight
-        w between two such nodes is
+        A node that may switch has x = 1 if it does. The pairwise term of an edge between
+        two such nodes is
         E(x_i, x_j) = A + (C - A) x_i + (D - C) x_j + (B + C - A - D)(1 - x_i) x_j
-        with A, B, C, D its values at (0, 0), (0, 1), (1, 0), (1, 1): A = w if their
-        labels differ, B = C = w, D = 0. The last term is an edge i -> j that the cut
-        pays when i keeps and j switches.
+        with A, B, C, D its values at (0, 0), (0, 1), (1, 0), (1, 1). The last term is an
+        edge i -> j that the cut pays when i keeps and j switches; a negative coefficient
+        is truncated to zero.
         """
         is_variable = np.not_equal(labels[nodes], label)
         nodes, node_costs = nodes[is_variable], node_costs[is_variable]
@@ -167,42 +183,47 @@ class AlphaExpansion:
         keep_costs = current[nodes].copy()
         switch_costs = node_costs.copy()
         first_index, second_index = index[first], index[second]
+        first_labels, second_labels = labels[first], labels[second]
         # Edges with one variable end are costs of that end alone.
-        for variable, fixed, variable_index, fixed_index in (
-            (first, second, first_index, second_index),
-            (second, first, second_index, first_index),
-        ):
-            is_single = np.logical_and(variable_index >= 0, fixed_index < 0)
-            ends = variable_index[is_single]
-            fixed_labels = labels[fixed[is_single]]
-            single_weights = weights[is_single]
+        for is_first_variable in (True, False):
+            variable_index = first_index if is_first_variable else second_index
+            fixed_index = second_index if is_first_variable else first_index
+            edges = np.flatnonzero(np.logical_and(variable_index >= 0, fixed_index < 0))
+            ends = variable_index[edges]
+            switched = np.full(len(edges), label, dtype=np.intp)
+            kept_first, kept_second = first_labels[edges], second_labels[edges]
+            if is_first_variable:
+                switch = terms.costs(edges, switched, kept_second)
+            else:
+                switch = terms.costs(edges, kept_first, switched)
             keep_costs += np.bincount(
-                ends,
-                single_weights * np.not_equal(labels[variable[is_single]], fixed_labels),
-                minlength=count,
+                ends, terms.costs(edges, kept_first, kept_second), minlength=count
             )
-            switch_costs += np.bincount(
-                ends, single_weights * np.not_equal(label, fixed_labels), minlength=count
-            )
-        is_both = np.logical_and(first_index >= 0, second_index >= 0)
-        i, j = first_index[is_both], second_index[is_both]
-        both_weights = weights[is_both]
-        kept = both_weights * np.not_equal(labels[first[is_both]], labels[second[is_both]])
-        switch_costs += np.bincount(i, both_weights - kept, minlength=count)
-        switch_costs -= np.bincount(j, both_weights, minlength=count)
+            switch_costs += np.bincount(ends, switch, minlength=count)
+        edges = np.flatnonzero(np.logical_and(first_index >= 0, second_index >= 0))
+        i, j = first_index[edges], second_index[edges]
+        alphas = np.full(len(edges), label, dtype=np.intp)
+        both_first, both_second = first_labels[edges], second_labels[edges]
+        a = terms.costs(edges, both_first, both_second)
+        b = terms.costs(edges, both_first, alphas)
+        c = terms.costs(edges, alphas, both_second)
+        d = terms.costs(edges, alphas, alphas)
+        # The constant A drops out; x_i and x_j carry C - A and D - C.
+        switch_costs += np.bincount(i, c - a, minlength=count)
+        switch_costs += np.bincount(j, d - c, minlength=count)
         lowest = np.minimum(keep_costs, switch_costs)
         switch_costs -= lowest
         keep_costs -= lowest
         if not (np.any(switch_costs > 0.0) or np.any(keep_costs > 0.0)):
             return None
-        network = Graph.from_edges(count, i, j, 2.0 * both_weights - kept)
+        network = Graph.from_edges(count, i, j, np.maximum(b + c - a - d, 0.0))
         # The source side keeps: it pays the sink capacity, the keeping cost.
         cut = TerminalCutSolver(self.method).solve(network, switch_costs, keep_costs)
-        switched = ~cut.is_source_side
-        if not np.any(switched):
+        switched_nodes = ~cut.is_source_side
+        if not np.any(switched_nodes):
             return None
         new_labels = labels.copy()
-        new_labels[nodes[switched]] = label
+        new_labels[nodes[switched_nodes]] = label
         new_current = current.copy()
-        new_current[nodes[switched]] = node_costs[switched]
+        new_current[nodes[switched_nodes]] = node_costs[switched_nodes]
         return new_labels, new_current

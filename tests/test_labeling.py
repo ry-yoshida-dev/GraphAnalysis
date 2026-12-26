@@ -1,12 +1,17 @@
 import itertools
+from dataclasses import dataclass
+from typing import override
 
 import numpy as np
 import pytest
+from array_type import FloatArray, IndexArray
 
 from graph_analysis import EdgeDirection, Graph
 from graph_analysis.algorithms import (
     AlphaExpansion,
     LabelCosts,
+    PairwiseCost,
+    PottsCost,
     TerminalCutSolver,
 )
 
@@ -19,6 +24,30 @@ def potts_energy(graph: Graph, costs: np.ndarray, labels: np.ndarray) -> float:
     is_cut = labels[edges.sources[is_pair]] != labels[edges.targets[is_pair]]
     data = costs[np.arange(len(labels)), labels]
     return float(np.sum(data) + np.sum(edges.weights[is_pair][is_cut]))
+
+
+@dataclass(frozen=True, eq=False)
+class TruncatedLinearCost(PairwiseCost):
+    weights: FloatArray
+    limit: int
+
+    @override
+    def costs(
+        self, edges: IndexArray, first_labels: IndexArray, second_labels: IndexArray
+    ) -> FloatArray:
+        distances = np.minimum(np.abs(first_labels - second_labels), self.limit)
+        return self.weights[edges] * distances
+
+
+def pairwise_energy(
+    graph: Graph, costs: np.ndarray, labels: np.ndarray, pairwise: PairwiseCost
+) -> float:
+    edges = graph.edges()
+    is_pair = edges.sources != edges.targets
+    first, second = edges.sources[is_pair], edges.targets[is_pair]
+    data = costs[np.arange(len(labels)), labels]
+    terms = pairwise.costs(np.arange(len(first)), labels[first], labels[second])
+    return float(np.sum(data) + np.sum(terms))
 
 
 def cut_capacity(
@@ -75,6 +104,46 @@ def test_alpha_expansion_is_within_twice_the_optimum() -> None:
             for switched in itertools.product([False, True], repeat=7):
                 moved = np.where(np.array(switched), label, result.labels)
                 assert potts_energy(graph, costs, moved) >= result.energy - 1e-6
+
+
+def test_alpha_expansion_minimizes_a_metric(direction: EdgeDirection) -> None:
+    rng = np.random.default_rng(11)
+    for seed in range(4):
+        graph = random_graph(6, 12, direction, seed, 0.2, 1.5)
+        edges = graph.edges()
+        is_pair = edges.sources != edges.targets
+        pairwise = TruncatedLinearCost(np.asarray(edges.weights[is_pair]), limit=2)
+        costs = rng.uniform(0.0, 3.0, (6, 4))
+        result = AlphaExpansion(cycle_tolerance=0.0).solve(
+            graph, LabelCosts.from_dense(costs), pairwise=pairwise
+        )
+        optimum = min(
+            pairwise_energy(graph, costs, np.array(labels), pairwise)
+            for labels in itertools.product(range(4), repeat=6)
+        )
+        assert result.energy == pytest.approx(
+            pairwise_energy(graph, costs, result.labels, pairwise)
+        )
+        # The truncated linear metric has distances 1 and 2: within 2 * 2 of the optimum.
+        assert optimum - 1e-9 <= result.energy <= 4.0 * optimum + 1e-9
+        # Every move is an exact minimum cut for a metric, so none improves the result.
+        for label in range(4):
+            for switched in itertools.product([False, True], repeat=6):
+                moved = np.where(np.array(switched), label, result.labels)
+                assert pairwise_energy(graph, costs, moved, pairwise) >= result.energy - 1e-6
+
+
+def test_potts_cost_equals_the_default() -> None:
+    rng = np.random.default_rng(5)
+    graph = random_graph(30, 80, EdgeDirection.UNDIRECTED, 2, 0.2, 1.5)
+    edges = graph.edges()
+    is_pair = edges.sources != edges.targets
+    costs = LabelCosts.from_dense(rng.uniform(0.0, 2.0, (30, 4)))
+    expansion = AlphaExpansion(cycle_tolerance=0.0)
+    default = expansion.solve(graph, costs)
+    potts = expansion.solve(graph, costs, pairwise=PottsCost(np.asarray(edges.weights[is_pair])))
+    np.testing.assert_array_equal(potts.labels, default.labels)
+    assert potts.energy == pytest.approx(default.energy)
 
 
 def test_alpha_expansion_denoises_a_grid() -> None:
