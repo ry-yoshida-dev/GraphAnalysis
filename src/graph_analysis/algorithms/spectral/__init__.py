@@ -1,7 +1,8 @@
 from .analyzer import SpectralAnalyzer
 from .assignment import (
     ClusterAssigner,
-    ClusterAssignment,
+    ClusterAssignmentConfig,
+    ClusterAssignmentMethod,
     DiscretizationClusterAssigner,
     KMeansClusterAssigner,
 )
@@ -9,10 +10,11 @@ from .clustering import SpectralClustering
 from .decomposition import SpectralDecomposition
 from .solving import (
     ArpackEigenSolver,
+    AutomaticEigenSolver,
     DenseEigenSolver,
     EigenSolver,
+    EigenSolverConfig,
     EigenSolverMethod,
-    EigenSolverParameters,
     LobpcgEigenSolver,
     SpectralTransform,
 )
@@ -20,13 +22,15 @@ from .spectrum_end import SpectrumEnd
 
 __all__ = [
     "ArpackEigenSolver",
+    "AutomaticEigenSolver",
     "ClusterAssigner",
-    "ClusterAssignment",
+    "ClusterAssignmentConfig",
+    "ClusterAssignmentMethod",
     "DenseEigenSolver",
     "DiscretizationClusterAssigner",
     "EigenSolver",
+    "EigenSolverConfig",
     "EigenSolverMethod",
-    "EigenSolverParameters",
     "KMeansClusterAssigner",
     "LobpcgEigenSolver",
     "SpectralAnalyzer",

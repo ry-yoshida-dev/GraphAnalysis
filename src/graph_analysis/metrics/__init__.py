@@ -1,8 +1,11 @@
 from .centrality import (
-    BetweennessBackend,
     BetweennessCentrality,
     BetweennessSolver,
+    BetweennessSolverConfig,
+    BetweennessSolverMethod,
     Centrality,
+    CentralityConfig,
+    CentralityMethod,
     CentralityScaling,
     ClosenessCentrality,
     ClosenessVariant,
@@ -25,10 +28,13 @@ from .structure import (
 )
 
 __all__ = [
-    "BetweennessBackend",
     "BetweennessCentrality",
     "BetweennessSolver",
+    "BetweennessSolverConfig",
+    "BetweennessSolverMethod",
     "Centrality",
+    "CentralityConfig",
+    "CentralityMethod",
     "CentralityScaling",
     "ClosenessCentrality",
     "ClosenessVariant",

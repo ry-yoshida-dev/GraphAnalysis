@@ -3,8 +3,9 @@ import pytest
 
 from graph_analysis import DegreeDirection, EdgeDirection, Graph
 from graph_analysis.metrics import (
-    BetweennessBackend,
     BetweennessCentrality,
+    BetweennessSolverConfig,
+    BetweennessSolverMethod,
     ClosenessCentrality,
     ClosenessVariant,
     DanglingNodePolicy,
@@ -26,10 +27,8 @@ def test_page_rank_matches_networkx(method: LinearSystemMethod, direction: EdgeD
     graph = random_graph(150, 500, direction, seed=2)
     personalization = np.random.default_rng(0).random(150)
     expected = NetworkxReference(graph).page_rank(personalization)
-    centrality = PageRankCentrality(
-        personalization=personalization, solver=LinearSystemSolver(method)
-    )
-    np.testing.assert_allclose(centrality.compute(graph), expected, atol=1e-11)
+    centrality = PageRankCentrality(solver=LinearSystemSolver(method))
+    np.testing.assert_allclose(centrality.compute(graph, personalization), expected, atol=1e-11)
 
 
 @pytest.mark.parametrize("policy", list(DanglingNodePolicy), ids=lambda policy: policy.name)
@@ -55,10 +54,9 @@ def test_page_rank_matches_google_matrix(
     expected /= expected.sum()
     ranks = PageRankCentrality(
         damping=damping,
-        personalization=personalization,
         dangling_policy=policy,
         solver=LinearSystemSolver(method),
-    ).compute(graph)
+    ).compute(graph, personalization)
     np.testing.assert_allclose(ranks, expected, atol=1e-12)
 
 
@@ -95,14 +93,14 @@ def test_closeness_matches_networkx(variant: ClosenessVariant, direction: EdgeDi
     np.testing.assert_allclose(actual, expected, atol=1e-12)
 
 
-@pytest.mark.parametrize("backend", list(BetweennessBackend), ids=lambda backend: backend.name)
+@pytest.mark.parametrize("method", list(BetweennessSolverMethod), ids=lambda method: method.name)
 @pytest.mark.parametrize("is_weighted", [False, True])
 def test_betweenness_matches_networkx(
-    backend: BetweennessBackend, is_weighted: bool, direction: EdgeDirection
+    method: BetweennessSolverMethod, is_weighted: bool, direction: EdgeDirection
 ) -> None:
     graph = random_graph(100, 300, direction, seed=7)
     expected = NetworkxReference(graph).betweenness(is_weighted)
-    centrality = BetweennessCentrality(backend, is_weighted=is_weighted)
+    centrality = BetweennessCentrality(is_weighted, solver=BetweennessSolverConfig(method))
     np.testing.assert_allclose(centrality.compute(graph), expected, atol=1e-12)
 
 

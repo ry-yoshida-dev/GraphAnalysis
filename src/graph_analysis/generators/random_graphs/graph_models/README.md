@@ -9,5 +9,5 @@ Implementations of `GraphModel`, random graph models.
 | Component | Description |
 |---|---|
 | [erdos_renyi.py](erdos_renyi.py) | `ErdosRenyiGraphModel`, independent edges of one probability |
-| [stochastic_block.py](stochastic_block.py) | `StochasticBlockGraphModel`, planted blocks with per-block-pair probabilities |
+| [stochastic_block/](stochastic_block/README.md) | `StochasticBlockGraphModel`, planted blocks with per-block-pair probabilities |
 | [barabasi_albert.py](barabasi_albert.py) | `BarabasiAlbertGraphModel`, preferential attachment |

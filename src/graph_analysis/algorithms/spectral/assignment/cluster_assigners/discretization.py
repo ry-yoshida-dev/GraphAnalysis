@@ -7,10 +7,11 @@ from array_type import Float64Array, IndexArray
 from parameter_validator import ParameterValidator
 
 from ..cluster_assigner import ClusterAssigner
+from ..method import ClusterAssignmentMethod
 
 
 @dataclass(frozen=True)
-class DiscretizationClusterAssigner(ClusterAssigner):
+class DiscretizationClusterAssigner(ClusterAssigner, method=ClusterAssignmentMethod.DISCRETIZATION):
     """
     Multiclass spectral discretization (Yu and Shi, 2003).
 

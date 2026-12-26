@@ -13,6 +13,7 @@ from ...decomposition import SpectralDecomposition
 from ...spectrum_end import SpectrumEnd
 from ..count_validation import validated_count
 from ..eigen_solver import EigenSolver
+from ..method import EigenSolverMethod
 
 # LOBPCG iterates on a block of 3 count vectors and is unreliable when that block is not
 # small next to the matrix; SciPy itself falls back to a dense solver below this ratio.
@@ -21,7 +22,7 @@ EPSILON_ROOT = float(np.sqrt(np.finfo(np.float64).eps))
 
 
 @dataclass(frozen=True)
-class LobpcgEigenSolver(EigenSolver):
+class LobpcgEigenSolver(EigenSolver, method=EigenSolverMethod.LOBPCG):
     """
     Locally optimal block preconditioned conjugate gradient (Knyazev).
 

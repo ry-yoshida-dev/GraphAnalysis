@@ -10,11 +10,12 @@ from .....graphs.nodes.partition import NodePartition
 from .....interoperability import IgraphConverter
 from .....interoperability.igraph.module import import_igraph
 from ...community_detector import CommunityDetector
+from ...method import CommunityDetectionMethod
 from .objective import LeidenObjective
 
 
 @dataclass(frozen=True)
-class LeidenCommunityDetector(CommunityDetector):
+class LeidenCommunityDetector(CommunityDetector, method=CommunityDetectionMethod.LEIDEN):
     """
     Communities by the Leiden algorithm, from python-igraph.
 
@@ -37,6 +38,9 @@ class LeidenCommunityDetector(CommunityDetector):
     random_seed : int | None
         Seed of the run, for reproducible results. ``None`` uses igraph's current
         generator.
+    is_weighted : bool
+        Whether edges count by their weight, which must then be non-negative, or each as
+        one.
     converter : IgraphConverter
         Conversion to igraph.
 
@@ -54,6 +58,7 @@ class LeidenCommunityDetector(CommunityDetector):
     beta: float = 0.01
     iteration_count: int | None = 2
     random_seed: int | None = 0
+    is_weighted: bool = True
     converter: IgraphConverter = field(default_factory=IgraphConverter)
 
     def __post_init__(self) -> None:
@@ -61,6 +66,7 @@ class LeidenCommunityDetector(CommunityDetector):
         ParameterValidator.require_real_numbers(resolution=self.resolution, beta=self.beta)
         ParameterValidator.require_integers(iteration_count=self.iteration_count)
         ParameterValidator.require_seeds(random_seed=self.random_seed)
+        ParameterValidator.require_booleans(is_weighted=self.is_weighted)
         ParameterValidator.require_instances(IgraphConverter, converter=self.converter)
         if not self.resolution > 0.0:
             raise ValueError(f"resolution must be positive, got {self.resolution}")
@@ -69,7 +75,7 @@ class LeidenCommunityDetector(CommunityDetector):
         if self.iteration_count is not None and self.iteration_count < 1:
             raise ValueError(f"iteration_count must be positive, got {self.iteration_count}")
 
-    def detect(self, graph: Graph, is_weighted: bool) -> NodePartition:
+    def detect(self, graph: Graph) -> NodePartition:
         """
         Find communities.
 
@@ -77,8 +83,6 @@ class LeidenCommunityDetector(CommunityDetector):
         ----------
         graph : Graph
             Graph to analyze, with non-negative weights when they are used.
-        is_weighted : bool
-            Whether edges count by their weight, or each as one.
 
         Returns
         -------
@@ -87,9 +91,13 @@ class LeidenCommunityDetector(CommunityDetector):
 
         Raises
         ------
+        ValueError
+            If edges are weighted and a weight is negative.
         ModuleNotFoundError
             If python-igraph is not installed.
         """
+        if self.is_weighted and not graph.is_nonnegative:
+            raise ValueError("community detection needs non-negative weights")
         igraph = import_igraph()
         converted = self.converter.to_igraph(graph)
         if self.random_seed is not None:
@@ -97,7 +105,7 @@ class LeidenCommunityDetector(CommunityDetector):
         try:
             clustering = converted.community_leiden(
                 objective_function=self.objective.value,
-                weights=self.converter.weight_attribute if is_weighted else None,
+                weights=self.converter.weight_attribute if self.is_weighted else None,
                 resolution=self.resolution,
                 beta=self.beta,
                 n_iterations=-1 if self.iteration_count is None else self.iteration_count,

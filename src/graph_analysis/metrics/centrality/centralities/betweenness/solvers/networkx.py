@@ -8,11 +8,12 @@ from parameter_validator import ParameterValidator
 
 from ......graphs.graph import Graph
 from ......interoperability import NetworkxConverter
+from ..method import BetweennessSolverMethod
 from ..solver import BetweennessSolver
 
 
 @dataclass(frozen=True)
-class NetworkxBetweennessSolver(BetweennessSolver):
+class NetworkxBetweennessSolver(BetweennessSolver, method=BetweennessSolverMethod.NETWORKX):
     """
     Betweenness from NetworkX.
 

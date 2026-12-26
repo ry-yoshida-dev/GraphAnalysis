@@ -8,11 +8,12 @@ from parameter_validator import ParameterValidator
 
 from ......graphs.graph import Graph
 from ......interoperability import IgraphConverter
+from ..method import BetweennessSolverMethod
 from ..solver import BetweennessSolver
 
 
 @dataclass(frozen=True)
-class IgraphBetweennessSolver(BetweennessSolver):
+class IgraphBetweennessSolver(BetweennessSolver, method=BetweennessSolverMethod.IGRAPH):
     """
     Betweenness from python-igraph.
 

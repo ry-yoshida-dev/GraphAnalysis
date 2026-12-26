@@ -1,7 +1,8 @@
 from .betweenness import (
-    BetweennessBackend,
     BetweennessCentrality,
     BetweennessSolver,
+    BetweennessSolverConfig,
+    BetweennessSolverMethod,
     IgraphBetweennessSolver,
     NetworkxBetweennessSolver,
 )
@@ -19,9 +20,10 @@ from .page_rank import (
 )
 
 __all__ = [
-    "BetweennessBackend",
     "BetweennessCentrality",
     "BetweennessSolver",
+    "BetweennessSolverConfig",
+    "BetweennessSolverMethod",
     "ClosenessCentrality",
     "ClosenessVariant",
     "DanglingNodePolicy",

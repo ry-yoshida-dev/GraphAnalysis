@@ -10,8 +10,8 @@ import numpy as np
 
 from graph_analysis import EdgeDirection, Graph
 from graph_analysis.algorithms import (
-    CommunityDetection,
     ComponentFinder,
+    LeidenCommunityDetector,
     ShortestPathFinder,
     SpanningForestFinder,
     SpectralAnalyzer,
@@ -114,7 +114,7 @@ def tasks(graph: Graph) -> list[Task]:
         ),
         Task(
             "Communities (Leiden; NetworkX: Louvain)",
-            lambda: CommunityDetection().detect(graph),
+            lambda: LeidenCommunityDetector().detect(graph),
             lambda: nx.community.louvain_communities(converted, seed=0),
         ),
         Task(

@@ -9,12 +9,13 @@ from parameter_validator import ParameterValidator
 from .....algorithms.path.shortest.finder import ShortestPathFinder
 from .....graphs.graph import Graph
 from ...centrality import Centrality
+from ...method import CentralityMethod
 from .distance_direction import DistanceDirection
 from .variant import ClosenessVariant
 
 
 @dataclass(frozen=True)
-class ClosenessCentrality(Centrality):
+class ClosenessCentrality(Centrality, method=CentralityMethod.CLOSENESS):
     """
     How near a node is to all others along shortest paths.
 

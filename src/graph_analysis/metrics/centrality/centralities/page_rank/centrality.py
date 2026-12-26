@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from array_type import Float64Array
+from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 from scipy.sparse import csr_array, diags_array
 
@@ -11,11 +12,12 @@ from .....graphs.graph import Graph
 from .....matrices.type_alias import SparseMatrix
 from ...centrality import Centrality
 from ...linear_system.solver import LinearSystemSolver
+from ...method import CentralityMethod
 from .dangling_node_policy import DanglingNodePolicy
 
 
 @dataclass(frozen=True)
-class PageRankCentrality(Centrality):
+class PageRankCentrality(Centrality, method=CentralityMethod.PAGE_RANK):
     """
     Stationary distribution of a random surfer who follows an out-edge or teleports.
 
@@ -30,9 +32,6 @@ class PageRankCentrality(Centrality):
     ----------
     damping : float
         Probability of following an edge, in ``[0, 1)``.
-    personalization : Float64Array | None
-        Non-negative teleport weights, one per node, with a positive sum; normalized to
-        sum to one. ``None`` teleports uniformly.
     is_weighted : bool
         Whether to follow an edge in proportion to its weight, or uniformly over the
         out-edges. Weighted ranks need non-negative weights.
@@ -43,7 +42,6 @@ class PageRankCentrality(Centrality):
     """
 
     damping: float = 0.85
-    personalization: Float64Array | None = None
     is_weighted: bool = True
     dangling_policy: DanglingNodePolicy = DanglingNodePolicy.PERSONALIZATION
     solver: LinearSystemSolver = field(default_factory=LinearSystemSolver)
@@ -57,14 +55,8 @@ class PageRankCentrality(Centrality):
         ParameterValidator.require_instances(LinearSystemSolver, solver=self.solver)
         if not 0.0 <= self.damping < 1.0:
             raise ValueError(f"damping must lie in [0, 1), got {self.damping}")
-        if self.personalization is not None:
-            weights = self.personalization
-            if weights.ndim != 1 or np.any(weights < 0.0) or not weights.sum() > 0.0:
-                raise ValueError(
-                    "personalization must be a non-negative vector with a positive sum"
-                )
 
-    def compute(self, graph: Graph) -> Float64Array:
+    def compute(self, graph: Graph, personalization: ArrayLike | None = None) -> Float64Array:
         """
         Score every node.
 
@@ -72,6 +64,9 @@ class PageRankCentrality(Centrality):
         ----------
         graph : Graph
             Graph to analyze.
+        personalization : ArrayLike | None
+            Non-negative teleport weights, one per node, with a positive sum; normalized to
+            sum to one. ``None`` teleports uniformly.
 
         Returns
         -------
@@ -81,21 +76,25 @@ class PageRankCentrality(Centrality):
         Raises
         ------
         ValueError
-            If the personalization does not match the nodes, or the ranks are weighted and a
-            weight is negative.
+            If the personalization is not a non-negative weight per node with a positive
+            sum, or the ranks are weighted and a weight is negative.
         """
         node_count = graph.node_count
-        if self.personalization is not None and self.personalization.shape != (node_count,):
-            raise ValueError(
-                f"personalization must have one weight per node, got shape "
-                f"{self.personalization.shape} for {node_count} nodes"
-            )
+        weights = None if personalization is None else np.asarray(personalization, np.float64)
+        if weights is not None:
+            if weights.shape != (node_count,):
+                raise ValueError(
+                    f"personalization must have one weight per node, got shape "
+                    f"{weights.shape} for {node_count} nodes"
+                )
+            if np.any(weights < 0.0) or (node_count > 0 and not weights.sum() > 0.0):
+                raise ValueError(
+                    "personalization must be a non-negative vector with a positive sum"
+                )
         if node_count == 0:
             return np.empty(0, dtype=np.float64)
         teleport = (
-            np.full(node_count, 1.0 / node_count)
-            if self.personalization is None
-            else self.personalization / self.personalization.sum()
+            np.full(node_count, 1.0 / node_count) if weights is None else weights / weights.sum()
         )
         transition_matrix = graph.transition_matrix(self.is_weighted)
         transition: SparseMatrix = transition_matrix.sparse

@@ -10,9 +10,10 @@ from ...graphs.graph import Graph
 from ...matrices.laplacian_normalization import LaplacianNormalization
 from .analyzer import SpectralAnalyzer
 from .assignment.cluster_assigner import ClusterAssigner
-from .assignment.cluster_assigners import DiscretizationClusterAssigner, KMeansClusterAssigner
-from .assignment.method import ClusterAssignment
-from .solving.parameters import EigenSolverParameters
+from .assignment.config import ClusterAssignmentConfig
+from .assignment.method import ClusterAssignmentMethod
+from .solving.config import EigenSolverConfig
+from .solving.method import EigenSolverMethod
 
 
 @dataclass(frozen=True)
@@ -36,26 +37,22 @@ class SpectralClustering:
         the clusters of the symmetric Laplacian separable.
     is_weighted : bool
         Whether to use the edge weights, or one for every edge.
-    assignment : ClusterAssignment
-        How embedded nodes are assigned to clusters.
-    kmeans : KMeansClusterAssigner
-        Settings of k-means assignment.
-    discretization : DiscretizationClusterAssigner
-        Settings of discretization assignment.
-    solver : EigenSolverParameters
-        Eigen solver and its settings.
+    assignment : ClusterAssignmentConfig
+        How embedded nodes are assigned to clusters, and its parameters.
+    solver : EigenSolverConfig
+        Eigen solver and its parameters.
     """
 
     cluster_count: int
     normalization: LaplacianNormalization = LaplacianNormalization.SYMMETRIC
     is_row_normalized: bool = True
     is_weighted: bool = True
-    assignment: ClusterAssignment = ClusterAssignment.KMEANS
-    kmeans: KMeansClusterAssigner = field(default_factory=KMeansClusterAssigner)
-    discretization: DiscretizationClusterAssigner = field(
-        default_factory=DiscretizationClusterAssigner
+    assignment: ClusterAssignmentConfig = field(
+        default_factory=lambda: ClusterAssignmentConfig(ClusterAssignmentMethod.KMEANS)
     )
-    solver: EigenSolverParameters = field(default_factory=EigenSolverParameters)
+    solver: EigenSolverConfig = field(
+        default_factory=lambda: EigenSolverConfig(EigenSolverMethod.AUTO)
+    )
 
     def __post_init__(self) -> None:
         ParameterValidator.require_integers(cluster_count=self.cluster_count)
@@ -65,30 +62,22 @@ class SpectralClustering:
         ParameterValidator.require_booleans(
             is_row_normalized=self.is_row_normalized, is_weighted=self.is_weighted
         )
-        ParameterValidator.require_instances(ClusterAssignment, assignment=self.assignment)
-        ParameterValidator.require_instances(KMeansClusterAssigner, kmeans=self.kmeans)
-        ParameterValidator.require_instances(
-            DiscretizationClusterAssigner, discretization=self.discretization
-        )
-        ParameterValidator.require_instances(EigenSolverParameters, solver=self.solver)
+        ParameterValidator.require_instances(ClusterAssignmentConfig, assignment=self.assignment)
+        ParameterValidator.require_instances(EigenSolverConfig, solver=self.solver)
         if self.cluster_count < 1:
             raise ValueError(f"cluster_count must be positive, got {self.cluster_count}")
 
     @property
     def assigner(self) -> ClusterAssigner:
         """
-        Assigner selected by :attr:`assignment`.
+        Assigner built from :attr:`assignment`.
 
         Returns
         -------
         ClusterAssigner
             The configured assigner.
         """
-        match self.assignment:
-            case ClusterAssignment.KMEANS:
-                return self.kmeans
-            case ClusterAssignment.DISCRETIZATION:
-                return self.discretization
+        return self.assignment.build()
 
     def fit(self, graph: Graph) -> IndexArray:
         """

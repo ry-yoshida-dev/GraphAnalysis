@@ -2,7 +2,7 @@
 
 ## Overview
 
-Algorithms that find structure in a graph. Each is a frozen dataclass configured by its fields, with the method chosen by an Enum where several exist.
+Algorithms that find structure in a graph. Each is a frozen dataclass configured by its fields. An Enum field chooses between implementations that share settings; families with different settings, such as community detectors and eigen solvers, are chosen by method through a `MethodConfig`.
 
 ## Components
 

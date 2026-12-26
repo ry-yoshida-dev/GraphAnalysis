@@ -52,7 +52,7 @@ def test_erdos_renyi_edge_density(direction: EdgeDirection) -> None:
 
 
 def test_stochastic_block_model_densities() -> None:
-    model = StochasticBlockGraphModel((300, 200), ((0.1, 0.01), (0.01, 0.2)))
+    model = StochasticBlockGraphModel.from_matrix((300, 200), ((0.1, 0.01), (0.01, 0.2)))
     graph = model.generate()
     dense = graph.adjacency_matrix.to_dense()
     blocks = model.blocks.labels
@@ -66,7 +66,7 @@ def test_stochastic_block_model_densities() -> None:
 
 def test_stochastic_block_model_refuses_asymmetric_probabilities() -> None:
     with pytest.raises(ValueError, match="symmetric"):
-        StochasticBlockGraphModel((2, 2), ((0.5, 0.1), (0.2, 0.5)))
+        StochasticBlockGraphModel.from_matrix((2, 2), ((0.5, 0.1), (0.2, 0.5)))
 
 
 def test_barabasi_albert_structure() -> None:
@@ -151,7 +151,7 @@ def test_sampled_pairs_are_distinct_and_dense_draws_work(probability: float) -> 
 
 
 def test_stochastic_block_model_without_blocks() -> None:
-    assert StochasticBlockGraphModel((), ()).generate().node_count == 0
+    assert StochasticBlockGraphModel.from_matrix((), ()).generate().node_count == 0
 
 
 def test_neighbor_graphs_refuse_points_without_coordinates() -> None:

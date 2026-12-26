@@ -10,6 +10,7 @@ from scipy.sparse.linalg import eigs, eigsh
 from ....graphs.graph import Graph
 from ....matrices.type_alias import SparseMatrix
 from ..centrality import Centrality
+from ..method import CentralityMethod
 from ..scaling import CentralityScaling
 from ..spectral_radius import cyclic_nodes
 
@@ -19,7 +20,7 @@ MINIMUM_ARPACK_SIZE = 4
 
 
 @dataclass(frozen=True)
-class EigenvectorCentrality(Centrality):
+class EigenvectorCentrality(Centrality, method=CentralityMethod.EIGENVECTOR):
     """
     A node is central when central nodes point to it: the Perron eigenvector of ``W^T``.
 

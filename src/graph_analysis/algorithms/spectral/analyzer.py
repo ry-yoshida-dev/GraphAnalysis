@@ -9,7 +9,8 @@ from parameter_validator import ParameterValidator
 from ...graphs.graph import Graph
 from ...matrices.laplacian_normalization import LaplacianNormalization
 from .decomposition import SpectralDecomposition
-from .solving.parameters import EigenSolverParameters
+from .solving.config import EigenSolverConfig
+from .solving.method import EigenSolverMethod
 from .spectrum_end import SpectrumEnd
 
 FIEDLER_INDEX = 1
@@ -31,20 +32,22 @@ class SpectralAnalyzer:
         Scaling of the Laplacian.
     is_weighted : bool
         Whether to use the edge weights, or one for every edge.
-    solver : EigenSolverParameters
-        Eigen solver and its settings.
+    solver : EigenSolverConfig
+        Eigen solver and its parameters.
     """
 
     normalization: LaplacianNormalization = LaplacianNormalization.UNNORMALIZED
     is_weighted: bool = True
-    solver: EigenSolverParameters = field(default_factory=EigenSolverParameters)
+    solver: EigenSolverConfig = field(
+        default_factory=lambda: EigenSolverConfig(EigenSolverMethod.AUTO)
+    )
 
     def __post_init__(self) -> None:
         ParameterValidator.require_instances(
             LaplacianNormalization, normalization=self.normalization
         )
         ParameterValidator.require_booleans(is_weighted=self.is_weighted)
-        ParameterValidator.require_instances(EigenSolverParameters, solver=self.solver)
+        ParameterValidator.require_instances(EigenSolverConfig, solver=self.solver)
 
     def laplacian_spectrum(
         self, graph: Graph, count: int, end: SpectrumEnd = SpectrumEnd.SMALLEST
@@ -76,8 +79,7 @@ class SpectralAnalyzer:
         normalization = LaplacianNormalization.SYMMETRIC if is_random_walk else self.normalization
         laplacian = graph.laplacian_matrix(normalization, is_weighted=self.is_weighted)
         lower_bound = 0.0 if laplacian.is_positive_semidefinite else None
-        solver = self.solver.build_solver(graph.node_count, count)
-        decomposition = solver.solve(laplacian.sparse, count, end, lower_bound)
+        decomposition = self.solver.build().solve(laplacian.sparse, count, end, lower_bound)
         if not is_random_walk:
             return decomposition
         degrees = graph.degrees(is_weighted=self.is_weighted)
@@ -115,8 +117,7 @@ class SpectralAnalyzer:
         """
         _require_undirected(graph)
         matrix = graph.weight_matrix.sparse if self.is_weighted else graph.adjacency_matrix.sparse
-        solver = self.solver.build_solver(graph.node_count, count)
-        return solver.solve(matrix, count, end)
+        return self.solver.build().solve(matrix, count, end)
 
     def algebraic_connectivity(self, graph: Graph) -> float:
         """

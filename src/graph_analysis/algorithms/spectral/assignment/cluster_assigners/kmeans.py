@@ -7,10 +7,11 @@ from array_type import Float64Array, IndexArray
 from parameter_validator import ParameterValidator
 
 from ..cluster_assigner import ClusterAssigner
+from ..method import ClusterAssignmentMethod
 
 
 @dataclass(frozen=True)
-class KMeansClusterAssigner(ClusterAssigner):
+class KMeansClusterAssigner(ClusterAssigner, method=ClusterAssignmentMethod.KMEANS):
     """
     k-means with k-means++ seeding, keeping the best of several restarts.
 

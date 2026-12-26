@@ -24,6 +24,8 @@ from .matrices import (
     TransitionMatrix,
     WeightMatrix,
 )
+from .method_config import MethodConfig
+from .method_registry import MethodRegistry
 
 __all__ = [
     "AdjacencyMatrix",
@@ -40,6 +42,8 @@ __all__ = [
     "LabeledGraph",
     "LaplacianMatrix",
     "LaplacianNormalization",
+    "MethodConfig",
+    "MethodRegistry",
     "NodeLabels",
     "NodePartition",
     "SparseInput",

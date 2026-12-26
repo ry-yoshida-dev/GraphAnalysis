@@ -16,7 +16,7 @@ GraphAnalysis (`graph_analysis`) analyzes graphs held as sparse matrices. A `Gra
 
 Nodes are the integers `0` to `N - 1`. `LabeledGraph` builds a graph from edges between named nodes, and its `NodeLabels` translate results back to the names.
 
-Each algorithm is a frozen dataclass configured by its fields. Where several methods exist, an Enum chooses between them:
+Each algorithm is a frozen dataclass configured by its fields, which check their values on construction. Where one algorithm has several implementations under the same settings, such as the shortest path methods, an Enum field chooses between them. Families of interchangeable algorithms with different settings, such as community detectors, eigen solvers, centralities and graph models, register each implementation under a method, and a `MethodConfig` subclass such as `CommunityDetectionConfig` builds the one a config section names with its parameters:
 
 | Package | Contents |
 |---|---|
@@ -90,7 +90,11 @@ Name the nodes, generate graphs, and find communities:
 import numpy as np
 
 from graph_analysis import EdgeDirection, LabeledGraph
-from graph_analysis.algorithms import CommunityDetection, ShortestPathFinder, SpectralClustering
+from graph_analysis.algorithms import (
+    LeidenCommunityDetector,
+    ShortestPathFinder,
+    SpectralClustering,
+)
 from graph_analysis.generators import (
     EdgeWeighter,
     EdgeWeighting,
@@ -113,9 +117,9 @@ ties = LabeledGraph.from_edges(origins, destinations, 1.0 / kilometers, EdgeDire
 print(ties.labels.to_dict(PageRankCentrality().compute(ties.graph)))  # {'HND': 0.300..., ...}
 print(ties.subgraph(["HND", "ITM", "FUK"]).labels.labels)  # ('HND', 'ITM', 'FUK')
 
-model = StochasticBlockGraphModel((50, 50), ((0.3, 0.01), (0.01, 0.3)))
+model = StochasticBlockGraphModel.from_matrix((50, 50), ((0.3, 0.01), (0.01, 0.3)))
 planted = model.generate()
-communities = CommunityDetection().detect(planted)  # Leiden, needs the igraph extra
+communities = LeidenCommunityDetector().detect(planted)  # needs the igraph extra
 print(communities.count, Modularity().compute(planted, communities))  # 2 0.46...
 
 # Similarity weights, so that nearer points bind more strongly.

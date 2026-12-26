@@ -2,7 +2,7 @@
 
 ## Overview
 
-Implementations of `CommunityDetector`, each delegating to an optional library.
+Implementations of `CommunityDetector`, each delegating to an optional library and registered under its `CommunityDetectionMethod`.
 
 ## Components
 

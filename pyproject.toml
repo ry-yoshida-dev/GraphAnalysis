@@ -20,6 +20,7 @@ classifiers = [
 ]
 dependencies = [
     "array-type>=0.1.0",
+    "dataclass-initializer>=0.2.0",
     "numpy>=2.0",
     "parameter-validator>=0.1.0",
     "scipy>=1.15",
@@ -92,7 +93,7 @@ filterwarnings = ["error"]
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false, parameter-validator = false}
+exclude-newer-package = {array-type = false, dataclass-initializer = false, parameter-validator = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -100,6 +101,7 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 
 [tool.uv.sources]
 array-type = {index = "ry-yoshida-dev"}
+dataclass-initializer = {index = "ry-yoshida-dev"}
 parameter-validator = {index = "ry-yoshida-dev"}
 
 [tool.ruff]

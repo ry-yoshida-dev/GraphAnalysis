@@ -11,12 +11,13 @@ from ....decomposition import SpectralDecomposition
 from ....spectrum_end import SpectrumEnd
 from ...count_validation import validated_count
 from ...eigen_solver import EigenSolver
+from ...method import EigenSolverMethod
 from .factorization_fill import is_factorization_affordable
 from .transform import SpectralTransform
 
 
 @dataclass(frozen=True)
-class ArpackEigenSolver(EigenSolver):
+class ArpackEigenSolver(EigenSolver, method=EigenSolverMethod.ARPACK):
     """
     Implicitly restarted Lanczos iteration from ARPACK on the sparse matrix.
 

@@ -1,14 +1,37 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import ClassVar
 
 from array_type import Float64Array
 
 from .....graphs.graph import Graph
+from .....method_registry import MethodRegistry
+from .method import BetweennessSolverMethod
 
 
 class BetweennessSolver(ABC):
-    """Computes unnormalized shortest path betweenness."""
+    """
+    Computes unnormalized shortest path betweenness.
+
+    Each concrete subclass names its method in the class statement, which registers it so
+    that :class:`BetweennessSolverConfig` can build it from a config section.
+
+    Attributes
+    ----------
+    method : BetweennessSolverMethod
+        The method the subclass implements.
+    """
+
+    method: ClassVar[BetweennessSolverMethod]
+    implementations: ClassVar[MethodRegistry[BetweennessSolverMethod, BetweennessSolver]] = (
+        MethodRegistry()
+    )
+
+    def __init_subclass__(cls, *, method: BetweennessSolverMethod, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        cls.method = method
+        BetweennessSolver.implementations.register(method, cls)
 
     @abstractmethod
     def solve(self, graph: Graph, is_weighted: bool) -> Float64Array:

@@ -3,7 +3,7 @@ import pytest
 
 from graph_analysis import EdgeDirection, Graph, NodePartition
 from graph_analysis.algorithms import (
-    CommunityDetection,
+    CommunityDetectionConfig,
     CommunityDetectionMethod,
     LeidenCommunityDetector,
     LeidenObjective,
@@ -21,29 +21,36 @@ def test_detection_recovers_planted_communities(
 ) -> None:
     inside, between = 0.3, 0.01
     probabilities = tuple(tuple(inside if a == b else between for b in range(4)) for a in range(4))
-    model = StochasticBlockGraphModel((30, 30, 30, 30), probabilities, direction, random_seed=20)
-    partition = CommunityDetection(method).detect(model.generate())
+    model = StochasticBlockGraphModel.from_matrix(
+        (30, 30, 30, 30), probabilities, direction, random_seed=20
+    )
+    partition = CommunityDetectionConfig(method).build().detect(model.generate())
     np.testing.assert_array_equal(partition.labels, model.blocks.labels)
 
 
 def test_detection_is_reproducible() -> None:
     graph = random_graph(200, 600, EdgeDirection.UNDIRECTED, seed=21)
-    first = CommunityDetection().detect(graph)
-    second = CommunityDetection().detect(graph)
+    first = LeidenCommunityDetector().detect(graph)
+    second = LeidenCommunityDetector().detect(graph)
     np.testing.assert_array_equal(first.labels, second.labels)
 
 
 def test_cpm_resolution_splits_more() -> None:
     graph = random_graph(200, 800, EdgeDirection.UNDIRECTED, seed=22)
-    coarse = LeidenCommunityDetector(LeidenObjective.CPM, resolution=0.01).detect(graph, False)
-    fine = LeidenCommunityDetector(LeidenObjective.CPM, resolution=0.5).detect(graph, False)
+    coarse = LeidenCommunityDetector(
+        LeidenObjective.CPM, resolution=0.01, is_weighted=False
+    ).detect(graph)
+    fine = LeidenCommunityDetector(LeidenObjective.CPM, resolution=0.5, is_weighted=False).detect(
+        graph
+    )
     assert fine.count > coarse.count
 
 
-def test_detection_refuses_negative_weights() -> None:
+@pytest.mark.parametrize("method", list(CommunityDetectionMethod))
+def test_detection_refuses_negative_weights(method: CommunityDetectionMethod) -> None:
     graph = Graph.from_edges(3, [0, 1], [1, 2], [1.0, -1.0])
     with pytest.raises(ValueError, match="non-negative"):
-        CommunityDetection().detect(graph)
+        CommunityDetectionConfig(method).build().detect(graph)
 
 
 @pytest.mark.parametrize("resolution", [0.5, 1.0, 2.0])

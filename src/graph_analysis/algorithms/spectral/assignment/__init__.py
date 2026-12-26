@@ -3,11 +3,13 @@ from .cluster_assigners import (
     DiscretizationClusterAssigner,
     KMeansClusterAssigner,
 )
-from .method import ClusterAssignment
+from .config import ClusterAssignmentConfig
+from .method import ClusterAssignmentMethod
 
 __all__ = [
     "ClusterAssigner",
-    "ClusterAssignment",
+    "ClusterAssignmentConfig",
+    "ClusterAssignmentMethod",
     "DiscretizationClusterAssigner",
     "KMeansClusterAssigner",
 ]

@@ -20,6 +20,7 @@ from graph_analysis.generators import (
     EdgeWeighter,
     ErdosRenyiGraphModel,
     KNearestNeighborGraphBuilder,
+    NodeBlock,
     StochasticBlockGraphModel,
 )
 from graph_analysis.interoperability import IgraphConverter
@@ -50,8 +51,10 @@ INVALID_SETTINGS: dict[str, tuple[Callable[[], object], type[Exception]]] = {
         TypeError,
     ),
     "string node count": (lambda: ErdosRenyiGraphModel("10", 0.5), TypeError),  # type: ignore[arg-type]
-    "float block size": (
-        lambda: StochasticBlockGraphModel((2.0,), ((0.5,),)),  # type: ignore[arg-type]
+    "float block size": (lambda: NodeBlock(2.0, (0.5,)), TypeError),  # type: ignore[arg-type]
+    "NaN edge probability": (lambda: NodeBlock(2, (math.nan,)), ValueError),
+    "tuple as block": (
+        lambda: StochasticBlockGraphModel(((2, (0.5,)),)),  # type: ignore[arg-type]
         TypeError,
     ),
     "infinite default weight": (lambda: IgraphConverter(default_weight=math.inf), ValueError),

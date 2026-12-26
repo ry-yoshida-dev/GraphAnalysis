@@ -11,13 +11,14 @@ from .....graphs.edges.merge_rule import EdgeMergeRule
 from .....graphs.graph import Graph
 from ...builder import NeighborGraphBuilder
 from ...edge_weights.weighter import EdgeWeighter
+from ...method import NeighborGraphMethod
 from ...minkowski_distance import MinkowskiDistance
 from ...point_array import point_array
 from .relation import NeighborRelation
 
 
 @dataclass(frozen=True)
-class KNearestNeighborGraphBuilder(NeighborGraphBuilder):
+class KNearestNeighborGraphBuilder(NeighborGraphBuilder, method=NeighborGraphMethod.K_NEAREST):
     """
     Links each point to its ``k`` nearest other points, found with a k-d tree.
 

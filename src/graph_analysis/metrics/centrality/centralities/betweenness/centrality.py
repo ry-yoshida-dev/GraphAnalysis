@@ -7,65 +7,43 @@ from parameter_validator import ParameterValidator
 
 from .....graphs.graph import Graph
 from ...centrality import Centrality
-from .method import BetweennessBackend
-from .solver import BetweennessSolver
-from .solvers import IgraphBetweennessSolver, NetworkxBetweennessSolver
+from ...method import CentralityMethod
+from .config import BetweennessSolverConfig
+from .method import BetweennessSolverMethod
 
 
 @dataclass(frozen=True)
-class BetweennessCentrality(Centrality):
+class BetweennessCentrality(Centrality, method=CentralityMethod.BETWEENNESS):
     """
     Share of shortest paths between other nodes that pass through a node (Freeman).
 
     SciPy has no betweenness, so this delegates Brandes' algorithm to python-igraph or
-    NetworkX, both optional dependencies. Normalization is applied here, the same for both
-    backends.
+    NetworkX, both optional dependencies, as :attr:`solver` chooses. Normalization is applied
+    here, the same for both.
 
     Attributes
     ----------
-    backend : BetweennessBackend
-        Library that runs the algorithm.
     is_weighted : bool
         Whether a path's length is the sum of its edge weights, which must then be positive,
         or its number of edges.
     is_normalized : bool
         Whether to divide by the number of pairs of other nodes, ``(N - 1)(N - 2)`` for a
         directed graph and half that for an undirected one, giving values in ``[0, 1]``.
-    igraph : IgraphBetweennessSolver
-        Settings of the igraph backend.
-    networkx : NetworkxBetweennessSolver
-        Settings of the NetworkX backend.
+    solver : BetweennessSolverConfig
+        Library that runs the algorithm, and its parameters.
     """
 
-    backend: BetweennessBackend = BetweennessBackend.IGRAPH
     is_weighted: bool = False
     is_normalized: bool = True
-    igraph: IgraphBetweennessSolver = field(default_factory=IgraphBetweennessSolver)
-    networkx: NetworkxBetweennessSolver = field(default_factory=NetworkxBetweennessSolver)
+    solver: BetweennessSolverConfig = field(
+        default_factory=lambda: BetweennessSolverConfig(BetweennessSolverMethod.IGRAPH)
+    )
 
     def __post_init__(self) -> None:
-        ParameterValidator.require_instances(BetweennessBackend, backend=self.backend)
         ParameterValidator.require_booleans(
             is_weighted=self.is_weighted, is_normalized=self.is_normalized
         )
-        ParameterValidator.require_instances(IgraphBetweennessSolver, igraph=self.igraph)
-        ParameterValidator.require_instances(NetworkxBetweennessSolver, networkx=self.networkx)
-
-    @property
-    def solver(self) -> BetweennessSolver:
-        """
-        Solver selected by :attr:`backend`.
-
-        Returns
-        -------
-        BetweennessSolver
-            The configured solver.
-        """
-        match self.backend:
-            case BetweennessBackend.IGRAPH:
-                return self.igraph
-            case BetweennessBackend.NETWORKX:
-                return self.networkx
+        ParameterValidator.require_instances(BetweennessSolverConfig, solver=self.solver)
 
     def compute(self, graph: Graph) -> Float64Array:
         """
@@ -86,7 +64,7 @@ class BetweennessCentrality(Centrality):
         ValueError
             If the paths are weighted and a weight is not positive.
         ModuleNotFoundError
-            If the backend's library is not installed.
+            If the solver's library is not installed.
         """
         if (
             self.is_weighted
@@ -94,7 +72,7 @@ class BetweennessCentrality(Centrality):
             and graph.weight_matrix.sparse.data.min() <= 0.0
         ):
             raise ValueError("weighted betweenness needs positive weights")
-        scores = self.solver.solve(graph, self.is_weighted)
+        scores = self.solver.build().solve(graph, self.is_weighted)
         pair_count = (graph.node_count - 1) * (graph.node_count - 2)
         if not self.is_normalized or pair_count == 0:
             return scores

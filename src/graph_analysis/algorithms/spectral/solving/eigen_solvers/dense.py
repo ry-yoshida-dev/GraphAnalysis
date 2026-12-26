@@ -9,10 +9,11 @@ from ...decomposition import SpectralDecomposition
 from ...spectrum_end import SpectrumEnd
 from ..count_validation import validated_count
 from ..eigen_solver import EigenSolver
+from ..method import EigenSolverMethod
 
 
 @dataclass(frozen=True)
-class DenseEigenSolver(EigenSolver):
+class DenseEigenSolver(EigenSolver, method=EigenSolverMethod.DENSE):
     """
     Exact eigenpairs from LAPACK on the dense matrix.
 

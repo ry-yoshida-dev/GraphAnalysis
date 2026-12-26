@@ -8,11 +8,12 @@ from parameter_validator import ParameterValidator
 from ....graphs.edges.direction import EdgeDirection
 from ....graphs.graph import Graph
 from ..graph_model import GraphModel
+from ..method import GraphModelMethod
 from ..pair_sampling import sampled_pairs_within, validated_node_count
 
 
 @dataclass(frozen=True)
-class ErdosRenyiGraphModel(GraphModel):
+class ErdosRenyiGraphModel(GraphModel, method=GraphModelMethod.ERDOS_RENYI):
     """
     ``G(n, p)``: every pair of distinct nodes is an edge independently with one probability.
 

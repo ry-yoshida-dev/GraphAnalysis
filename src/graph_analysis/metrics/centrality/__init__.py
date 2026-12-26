@@ -1,7 +1,8 @@
 from .centralities import (
-    BetweennessBackend,
     BetweennessCentrality,
     BetweennessSolver,
+    BetweennessSolverConfig,
+    BetweennessSolverMethod,
     ClosenessCentrality,
     ClosenessVariant,
     DanglingNodePolicy,
@@ -14,17 +15,22 @@ from .centralities import (
     PageRankCentrality,
 )
 from .centrality import Centrality
+from .config import CentralityConfig
 from .linear_system import (
     LinearSystemMethod,
     LinearSystemSolver,
 )
+from .method import CentralityMethod
 from .scaling import CentralityScaling
 
 __all__ = [
-    "BetweennessBackend",
     "BetweennessCentrality",
     "BetweennessSolver",
+    "BetweennessSolverConfig",
+    "BetweennessSolverMethod",
     "Centrality",
+    "CentralityConfig",
+    "CentralityMethod",
     "CentralityScaling",
     "ClosenessCentrality",
     "ClosenessVariant",

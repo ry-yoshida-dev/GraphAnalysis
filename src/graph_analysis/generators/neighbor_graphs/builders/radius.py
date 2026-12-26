@@ -11,12 +11,13 @@ from ....graphs.edges.direction import EdgeDirection
 from ....graphs.graph import Graph
 from ..builder import NeighborGraphBuilder
 from ..edge_weights.weighter import EdgeWeighter
+from ..method import NeighborGraphMethod
 from ..minkowski_distance import MinkowskiDistance
 from ..point_array import point_array
 
 
 @dataclass(frozen=True)
-class RadiusNeighborGraphBuilder(NeighborGraphBuilder):
+class RadiusNeighborGraphBuilder(NeighborGraphBuilder, method=NeighborGraphMethod.RADIUS):
     """
     Links every pair of distinct points within a radius, found with a k-d tree.
 

@@ -10,12 +10,13 @@ from ....graphs.graph import Graph
 from ....matrices.type_alias import SparseMatrix
 from ..centrality import Centrality
 from ..linear_system.solver import LinearSystemSolver
+from ..method import CentralityMethod
 from ..scaling import CentralityScaling
 from ..spectral_radius import perron_root_bounds, spectral_radius
 
 
 @dataclass(frozen=True)
-class KatzCentrality(Centrality):
+class KatzCentrality(Centrality, method=CentralityMethod.KATZ):
     """
     Walks of every length into a node, each damped by ``attenuation`` per edge.
 

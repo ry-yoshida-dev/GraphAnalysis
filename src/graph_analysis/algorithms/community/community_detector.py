@@ -1,16 +1,39 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import ClassVar
 
 from ...graphs.graph import Graph
 from ...graphs.nodes.partition import NodePartition
+from ...method_registry import MethodRegistry
+from .method import CommunityDetectionMethod
 
 
 class CommunityDetector(ABC):
-    """Splits the nodes of a graph into communities, densely connected groups."""
+    """
+    Splits the nodes of a graph into communities, densely connected groups.
+
+    Each concrete subclass names its method in the class statement, which registers it so
+    that :class:`CommunityDetectionConfig` can build it from a config section.
+
+    Attributes
+    ----------
+    method : CommunityDetectionMethod
+        The method the detector implements.
+    """
+
+    method: ClassVar[CommunityDetectionMethod]
+    implementations: ClassVar[MethodRegistry[CommunityDetectionMethod, CommunityDetector]] = (
+        MethodRegistry()
+    )
+
+    def __init_subclass__(cls, *, method: CommunityDetectionMethod, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        cls.method = method
+        CommunityDetector.implementations.register(method, cls)
 
     @abstractmethod
-    def detect(self, graph: Graph, is_weighted: bool) -> NodePartition:
+    def detect(self, graph: Graph) -> NodePartition:
         """
         Find communities.
 
@@ -18,8 +41,6 @@ class CommunityDetector(ABC):
         ----------
         graph : Graph
             Graph to analyze, with non-negative weights when they are used.
-        is_weighted : bool
-            Whether edges count by their weight, or each as one.
 
         Returns
         -------

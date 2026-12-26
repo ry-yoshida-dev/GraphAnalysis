@@ -4,11 +4,11 @@ from .community_detectors import (
     LeidenObjective,
     LouvainCommunityDetector,
 )
-from .detection import CommunityDetection
+from .config import CommunityDetectionConfig
 from .method import CommunityDetectionMethod
 
 __all__ = [
-    "CommunityDetection",
+    "CommunityDetectionConfig",
     "CommunityDetectionMethod",
     "CommunityDetector",
     "LeidenCommunityDetector",

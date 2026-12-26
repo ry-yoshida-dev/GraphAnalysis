@@ -8,10 +8,11 @@ from parameter_validator import ParameterValidator
 from ....graphs.graph import Graph
 from ....matrices.degree_direction import DegreeDirection
 from ..centrality import Centrality
+from ..method import CentralityMethod
 
 
 @dataclass(frozen=True)
-class DegreeCentrality(Centrality):
+class DegreeCentrality(Centrality, method=CentralityMethod.DEGREE):
     """
     Number of edges at each node, or their total weight.
 

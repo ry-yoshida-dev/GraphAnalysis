@@ -6,10 +6,10 @@ import pytest
 from graph_analysis import EdgeDirection, Graph, LaplacianNormalization
 from graph_analysis.algorithms import (
     ArpackEigenSolver,
-    ClusterAssignment,
+    ClusterAssignmentConfig,
+    ClusterAssignmentMethod,
+    EigenSolverConfig,
     EigenSolverMethod,
-    EigenSolverParameters,
-    LobpcgEigenSolver,
     SpectralAnalyzer,
     SpectralClustering,
     SpectralTransform,
@@ -37,8 +37,8 @@ def test_iterative_solvers_match_dense(
     normalization: LaplacianNormalization, method: EigenSolverMethod
 ) -> None:
     graph, _ = planted_partition()
-    dense = SpectralAnalyzer(normalization, solver=EigenSolverParameters(EigenSolverMethod.DENSE))
-    iterative = SpectralAnalyzer(normalization, solver=EigenSolverParameters(method))
+    dense = SpectralAnalyzer(normalization, solver=EigenSolverConfig(EigenSolverMethod.DENSE))
+    iterative = SpectralAnalyzer(normalization, solver=EigenSolverConfig(method))
     expected = dense.laplacian_spectrum(graph, 4)
     actual = iterative.laplacian_spectrum(graph, 4)
     np.testing.assert_allclose(actual.eigenvalues, expected.eigenvalues, atol=1e-7)
@@ -82,10 +82,12 @@ def test_embedding_shape_and_directed_refusal() -> None:
         SpectralAnalyzer().laplacian_spectrum(Graph.from_edges(3, [0], [1]), 1)
 
 
-@pytest.mark.parametrize("assignment", list(ClusterAssignment), ids=lambda a: a.name)
-def test_spectral_clustering_recovers_planted_partition(assignment: ClusterAssignment) -> None:
+@pytest.mark.parametrize("assignment", list(ClusterAssignmentMethod), ids=lambda a: a.name)
+def test_spectral_clustering_recovers_planted_partition(
+    assignment: ClusterAssignmentMethod,
+) -> None:
     graph, blocks = planted_partition()
-    labels = SpectralClustering(3, assignment=assignment).fit(graph)
+    labels = SpectralClustering(3, assignment=ClusterAssignmentConfig(assignment)).fit(graph)
     accuracy = max(
         np.count_nonzero(labels == np.array(permutation, dtype=np.intp)[blocks]) / labels.size
         for permutation in permutations(range(3))
@@ -112,9 +114,7 @@ def test_spectral_transforms_agree(transform: SpectralTransform) -> None:
     sources = np.concatenate([nodes[:, :-1].ravel(), nodes[:-1].ravel()])
     targets = np.concatenate([nodes[:, 1:].ravel(), nodes[1:].ravel()])
     grid = Graph.from_edges(side * side, sources, targets, direction=EdgeDirection.UNDIRECTED)
-    solver = EigenSolverParameters(
-        method=EigenSolverMethod.ARPACK, arpack=ArpackEigenSolver(spectral_transform=transform)
-    )
+    solver = EigenSolverConfig.of(ArpackEigenSolver(spectral_transform=transform))
     value = SpectralAnalyzer(solver=solver).algebraic_connectivity(grid)
     assert value == pytest.approx(2.0 * (1.0 - np.cos(np.pi / side)), rel=1e-9)
 
@@ -125,7 +125,7 @@ def test_lobpcg_default_tolerance_is_accurate() -> None:
     sources = np.concatenate([nodes[:, :-1].ravel(), nodes[:-1].ravel()])
     targets = np.concatenate([nodes[:, 1:].ravel(), nodes[1:].ravel()])
     grid = Graph.from_edges(side * side, sources, targets, direction=EdgeDirection.UNDIRECTED)
-    solver = EigenSolverParameters(method=EigenSolverMethod.LOBPCG)
+    solver = EigenSolverConfig(EigenSolverMethod.LOBPCG)
     value = SpectralAnalyzer(solver=solver).algebraic_connectivity(grid)
     assert value == pytest.approx(2.0 * (1.0 - np.cos(np.pi / side)), rel=1e-6)
 
@@ -136,8 +136,6 @@ def test_lobpcg_raises_without_convergence() -> None:
     sources = np.concatenate([nodes[:, :-1].ravel(), nodes[:-1].ravel()])
     targets = np.concatenate([nodes[:, 1:].ravel(), nodes[1:].ravel()])
     grid = Graph.from_edges(side * side, sources, targets, direction=EdgeDirection.UNDIRECTED)
-    solver = EigenSolverParameters(
-        method=EigenSolverMethod.LOBPCG, lobpcg=LobpcgEigenSolver(max_iterations=2)
-    )
+    solver = EigenSolverConfig(EigenSolverMethod.LOBPCG, {"max_iterations": 2})
     with pytest.raises(ArithmeticError, match="LOBPCG did not converge"):
         SpectralAnalyzer(solver=solver).algebraic_connectivity(grid)

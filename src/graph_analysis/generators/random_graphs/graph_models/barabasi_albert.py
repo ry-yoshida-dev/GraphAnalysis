@@ -8,10 +8,11 @@ from parameter_validator import ParameterValidator
 from ....graphs.edges.direction import EdgeDirection
 from ....graphs.graph import Graph
 from ..graph_model import GraphModel
+from ..method import GraphModelMethod
 
 
 @dataclass(frozen=True)
-class BarabasiAlbertGraphModel(GraphModel):
+class BarabasiAlbertGraphModel(GraphModel, method=GraphModelMethod.BARABASI_ALBERT):
     """
     Preferential attachment (Barabasi and Albert).
 

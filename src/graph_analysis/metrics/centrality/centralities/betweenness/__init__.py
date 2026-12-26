@@ -1,5 +1,6 @@
 from .centrality import BetweennessCentrality
-from .method import BetweennessBackend
+from .config import BetweennessSolverConfig
+from .method import BetweennessSolverMethod
 from .solver import BetweennessSolver
 from .solvers import (
     IgraphBetweennessSolver,
@@ -7,9 +8,10 @@ from .solvers import (
 )
 
 __all__ = [
-    "BetweennessBackend",
     "BetweennessCentrality",
     "BetweennessSolver",
+    "BetweennessSolverConfig",
+    "BetweennessSolverMethod",
     "IgraphBetweennessSolver",
     "NetworkxBetweennessSolver",
 ]
