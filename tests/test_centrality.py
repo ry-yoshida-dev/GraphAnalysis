@@ -128,3 +128,22 @@ def test_katz_and_eigenvector_with_zero_weights(direction: EdgeDirection) -> Non
     np.testing.assert_array_equal(EigenvectorCentrality().compute(graph), np.zeros(5))
     katz = KatzCentrality(scaling=None).compute(graph)
     np.testing.assert_allclose(katz, np.ones(5))
+
+
+def test_eigenvector_refuses_equally_dominant_components(direction: EdgeDirection) -> None:
+    sources = [0, 1, 2, 3, 4, 5]
+    targets = [1, 2, 0, 4, 5, 3]
+    graph = Graph.from_edges(6, sources, targets, direction=direction)
+    with pytest.raises(ValueError, match="dominant eigenvalue is repeated"):
+        EigenvectorCentrality().compute(graph)
+    scores = EigenvectorCentrality(is_uniqueness_checked=False).compute(graph)
+    assert scores.shape == (6,)
+
+
+def test_eigenvector_accepts_unequal_components(direction: EdgeDirection) -> None:
+    sources = [0, 1, 2, 3, 4, 5, 3]
+    targets = [1, 2, 0, 4, 5, 3, 5]
+    graph = Graph.from_edges(6, sources, targets, direction=direction)
+    scores = EigenvectorCentrality().compute(graph)
+    np.testing.assert_allclose(scores[:3], 0.0, atol=1e-12)
+    assert np.all(scores[3:] > 0.0)
