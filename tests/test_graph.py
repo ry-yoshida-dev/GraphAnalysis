@@ -154,3 +154,9 @@ def test_normalized_laplacian_refuses_negative_degrees(
     graph = Graph.from_edges(3, [0, 1], [1, 2], [1.0, -2.0], EdgeDirection.UNDIRECTED)
     with pytest.raises(ValueError, match="non-negative degrees"):
         graph.laplacian_matrix(normalization)
+
+
+def test_undirected_round_trip_keeps_weights() -> None:
+    graph = Graph.from_edges(4, [0, 1, 2], [1, 2, 3], [1.0, 2.0, 3.0], EdgeDirection.UNDIRECTED)
+    restored = graph.to_directed().to_undirected()
+    np.testing.assert_array_equal(restored.weight_matrix.to_dense(), graph.weight_matrix.to_dense())

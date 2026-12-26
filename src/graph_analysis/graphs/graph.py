@@ -466,7 +466,7 @@ class Graph:
             return self
         return Graph(self._weight_matrix, EdgeDirection.DIRECTED)
 
-    def to_undirected(self, merge_rule: EdgeMergeRule = EdgeMergeRule.SUM) -> Graph:
+    def to_undirected(self, merge_rule: EdgeMergeRule = EdgeMergeRule.MAXIMUM) -> Graph:
         """
         Drop the direction of every edge.
 
@@ -474,7 +474,9 @@ class Graph:
         ----------
         merge_rule : EdgeMergeRule
             How the weights of ``u -> v`` and ``v -> u`` combine when both exist. A one-way
-            edge keeps its weight.
+            edge keeps its weight. The default, the larger weight, returns a graph made
+            directed by :meth:`to_directed` to its original weights; ``SUM`` would double
+            them.
 
         Returns
         -------
