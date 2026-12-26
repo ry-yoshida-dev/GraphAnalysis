@@ -40,6 +40,29 @@ def test_topological_order_respects_every_edge() -> None:
     assert np.all(levels[edges.sources] < levels[edges.targets])
 
 
+@pytest.mark.parametrize("batch", [1, 8, 1_000_000])
+def test_topological_levels_with_any_batch_size(batch: int) -> None:
+    rng = np.random.default_rng(1)
+    sources = rng.integers(0, 300, 900)
+    targets = rng.integers(0, 300, 900)
+    forward = sources < targets
+    permutation = rng.permutation(300)
+    graph = Graph.from_edges(300, permutation[sources[forward]], permutation[targets[forward]])
+    levels = TopologicalSorter(minimum_batch_size=batch).levels(graph)
+    np.testing.assert_array_equal(levels, NetworkxReference(graph).topological_levels())
+    with pytest.raises(ValueError, match="cycle"):
+        TopologicalSorter(minimum_batch_size=batch).levels(
+            Graph.from_edges(4, [0, 1, 2, 3], [1, 2, 3, 1])
+        )
+
+
+def test_topological_levels_of_a_long_path_are_fast() -> None:
+    size = 200_000
+    nodes = np.arange(size - 1)
+    levels = TopologicalSorter().levels(Graph.from_edges(size, nodes, nodes + 1))
+    np.testing.assert_array_equal(levels, np.arange(size))
+
+
 def test_topological_sort_rejects_cycles_and_undirected() -> None:
     with pytest.raises(ValueError, match="cycle"):
         TopologicalSorter().sort(Graph.from_edges(2, [0, 1], [1, 0]))

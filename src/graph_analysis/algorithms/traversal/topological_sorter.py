@@ -8,6 +8,7 @@ from array_type import IndexArray
 from ...graphs.graph import Graph
 from ...matrices.coordinates import row_columns
 from ...matrices.degree_direction import DegreeDirection
+from ...matrices.type_alias import SparseMatrix
 
 
 @dataclass(frozen=True)
@@ -17,8 +18,23 @@ class TopologicalSorter:
 
     Kahn's algorithm, processed one level at a time: all nodes whose predecessors are
     placed join the order together, so each level costs a few array operations over its
-    out-edges instead of one step per node, ``O(N + M)`` in all.
+    out-edges instead of one step per node, ``O(N + M)`` in all. A graph like a long path
+    has levels of a few nodes each, so once the levels smaller than ``minimum_batch_size``
+    add up to one per ``minimum_batch_size`` unplaced nodes, the rest is placed node by
+    node. Small levels have then cost about as much as the node by node search will, so
+    neither part can dominate, and the whole stays ``O(N + M)``.
+
+    Attributes
+    ----------
+    minimum_batch_size : int
+        Levels with fewer nodes count as small, positive.
     """
+
+    minimum_batch_size: int = 64
+
+    def __post_init__(self) -> None:
+        if self.minimum_batch_size < 1:
+            raise ValueError(f"minimum_batch_size must be positive, got {self.minimum_batch_size}")
 
     def levels(self, graph: Graph) -> IndexArray:
         """
@@ -48,8 +64,16 @@ class TopologicalSorter:
         levels = np.full(graph.node_count, -1, dtype=np.intp)
         frontier = np.flatnonzero(remaining == 0)
         level = 0
+        unplaced_count = graph.node_count
+        small_level_count = 0
         while frontier.size > 0:
+            if frontier.size < self.minimum_batch_size:
+                small_level_count += 1
+                if small_level_count * self.minimum_batch_size >= unplaced_count:
+                    _place_sequentially(matrix, remaining, frontier, level, levels)
+                    break
             levels[frontier] = level
+            unplaced_count -= frontier.size
             targets = row_columns(matrix, frontier)
             # Count per touched node only, so each level costs its own edges, not N.
             touched, decrements = np.unique(targets, return_counts=True)
@@ -81,3 +105,31 @@ class TopologicalSorter:
             If the graph is undirected or has a cycle.
         """
         return np.argsort(self.levels(graph), kind="stable")
+
+
+def _place_sequentially(
+    matrix: SparseMatrix,
+    remaining: IndexArray,
+    frontier: IndexArray,
+    level: int,
+    levels: IndexArray,
+) -> None:
+    # Kahn's algorithm one node at a time from the current frontier: a node is taken once
+    # all its predecessors are, so its level is final by then.
+    indptr: list[int] = matrix.indptr.tolist()
+    indices: list[int] = matrix.indices.tolist()
+    in_degree: list[int] = remaining.tolist()
+    level_of: list[int] = levels.tolist()
+    queue: list[int] = frontier.tolist()
+    for node in queue:
+        level_of[node] = level
+    for node in queue:
+        next_level = level_of[node] + 1
+        for target in indices[indptr[node] : indptr[node + 1]]:
+            if level_of[target] < next_level:
+                level_of[target] = next_level
+            in_degree[target] -= 1
+            if in_degree[target] == 0:
+                queue.append(target)
+    placed = np.asarray(queue, dtype=np.intp)
+    levels[placed] = np.asarray(level_of, dtype=np.intp)[placed]

@@ -120,6 +120,16 @@ class NetworkxReference:
         cores = nx.core_number(simple)
         return [int(cores[node]) for node in range(self.graph.node_count)]
 
+    def topological_levels(self) -> list[int]:
+        levels = {
+            node: level
+            for level, generation in enumerate(
+                nx.topological_generations(nx.DiGraph(self.converted))
+            )
+            for node in generation
+        }
+        return [levels[node] for node in range(self.graph.node_count)]
+
     def bridges(self) -> list[tuple[int, int]]:
         simple = nx.Graph(self.converted)
         simple.remove_edges_from(list(nx.selfloop_edges(simple)))

@@ -62,3 +62,20 @@ def test_triangles_of_a_complete_graph() -> None:
     complete = Graph.from_edges(30, sources, targets, direction=EdgeDirection.UNDIRECTED)
     np.testing.assert_array_equal(TriangleCount().compute(complete), np.full(30, 29 * 28 // 2))
     assert nodes.size == 30
+
+
+@pytest.mark.parametrize("batch", [1, 8, 1_000_000])
+def test_core_numbers_with_any_batch_size_match_networkx(batch: int) -> None:
+    graph = random_graph(300, 1200, EdgeDirection.UNDIRECTED, seed=35)
+    np.testing.assert_array_equal(
+        CoreNumber(minimum_batch_size=batch).compute(graph), NetworkxReference(graph).core_numbers()
+    )
+
+
+def test_core_numbers_of_a_long_path_are_fast() -> None:
+    size = 200_000
+    nodes = np.arange(size - 1)
+    path = Graph.from_edges(size, nodes, nodes + 1, direction=EdgeDirection.UNDIRECTED)
+    np.testing.assert_array_equal(CoreNumber().compute(path), np.ones(size))
+    with pytest.raises(ValueError, match="minimum_batch_size"):
+        CoreNumber(minimum_batch_size=0)
