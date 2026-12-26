@@ -18,6 +18,7 @@ Unit tests. Results are checked against NetworkX, SciPy and closed-form values.
 | [test_spectral.py](test_spectral.py) | Eigen solvers, spectral analysis and clustering |
 | [test_centrality.py](test_centrality.py) | Centrality metrics |
 | [test_flow_matching.py](test_flow_matching.py) | Maximum flow and bipartite matching |
+| [test_labeling.py](test_labeling.py) | Terminal cuts and alpha-expansion against brute force |
 | [test_interoperability.py](test_interoperability.py) | igraph and NetworkX conversion |
 | [test_community.py](test_community.py) | Community detection, modularity and node partitions |
 | [test_structure.py](test_structure.py) | Triangles, clustering coefficients and core numbers |

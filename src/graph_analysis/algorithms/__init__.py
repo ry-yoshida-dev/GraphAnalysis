@@ -13,7 +13,14 @@ from .component import (
     ComponentFinder,
     ConnectionType,
 )
-from .flow import MaximumFlow, MaximumFlowMethod, MaximumFlowSolver
+from .flow import (
+    MaximumFlow,
+    MaximumFlowMethod,
+    MaximumFlowSolver,
+    TerminalCut,
+    TerminalCutSolver,
+)
+from .labeling import AlphaExpansion, LabelCosts, Labeling
 from .matching import BipartiteMatcher, BipartiteMatching, BipartiteMatchingObjective
 from .path import (
     KShortestPathFinder,
@@ -45,6 +52,7 @@ from .spectral import (
 from .traversal import GraphTraverser, TopologicalSorter, Traversal, TraversalOrder
 
 __all__ = [
+    "AlphaExpansion",
     "ArpackEigenSolver",
     "Biconnectivity",
     "BiconnectivityFinder",
@@ -67,6 +75,8 @@ __all__ = [
     "GraphTraverser",
     "KMeansClusterAssigner",
     "KShortestPathFinder",
+    "LabelCosts",
+    "Labeling",
     "LeidenCommunityDetector",
     "LeidenObjective",
     "LobpcgEigenSolver",
@@ -87,6 +97,8 @@ __all__ = [
     "SpectralDecomposition",
     "SpectralTransform",
     "SpectrumEnd",
+    "TerminalCut",
+    "TerminalCutSolver",
     "TopologicalSorter",
     "Traversal",
     "TraversalOrder",
