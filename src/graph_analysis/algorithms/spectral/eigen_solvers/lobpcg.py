@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
@@ -85,6 +86,9 @@ class LobpcgEigenSolver(EigenSolver):
         ------
         ValueError
             If ``count`` is out of range.
+        ArithmeticError
+            If an eigenpair's residual norm still exceeds the tolerance after
+            ``max_iterations``.
         """
         size = validated_count(matrix, count, matrix.shape[0] // MINIMUM_SIZE_PER_EIGENPAIR)
         start = np.random.default_rng(self.random_seed).standard_normal((size, count))
@@ -95,12 +99,22 @@ class LobpcgEigenSolver(EigenSolver):
             preconditioner = diags_array(inverse, format="csr")
         scale = float(np.max(abs(matrix).sum(axis=1), initial=0.0))
         tolerance = self.tolerance if self.tolerance is not None else EPSILON_ROOT * max(scale, 1.0)
-        values, vectors = lobpcg(
-            matrix,
-            start,
-            M=preconditioner,
-            tol=tolerance,
-            maxiter=self.max_iterations,
-            largest=end is SpectrumEnd.LARGEST,
-        )
+        # SciPy only warns when the iteration stops short; the residuals decide here instead,
+        # so that a result that did not converge raises like the other solvers.
+        with warnings.catch_warnings(record=True):
+            warnings.simplefilter("always")
+            values, vectors = lobpcg(
+                matrix,
+                start,
+                M=preconditioner,
+                tol=tolerance,
+                maxiter=self.max_iterations,
+                largest=end is SpectrumEnd.LARGEST,
+            )
+        residuals = np.linalg.norm(matrix @ vectors - vectors * values, axis=0)
+        if np.any(residuals > tolerance):
+            raise ArithmeticError(
+                f"LOBPCG did not converge within {self.max_iterations} iterations: residual "
+                f"norm {float(residuals.max()):.3g} exceeds the tolerance {tolerance:.3g}"
+            )
         return SpectralDecomposition.from_unsorted(values, vectors)

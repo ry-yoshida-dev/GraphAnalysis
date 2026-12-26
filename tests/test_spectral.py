@@ -9,6 +9,7 @@ from graph_analysis.algorithms import (
     ClusterAssignment,
     EigenSolverMethod,
     EigenSolverParameters,
+    LobpcgEigenSolver,
     SpectralAnalyzer,
     SpectralClustering,
     SpectralTransform,
@@ -127,3 +128,16 @@ def test_lobpcg_default_tolerance_is_accurate() -> None:
     solver = EigenSolverParameters(method=EigenSolverMethod.LOBPCG)
     value = SpectralAnalyzer(solver=solver).algebraic_connectivity(grid)
     assert value == pytest.approx(2.0 * (1.0 - np.cos(np.pi / side)), rel=1e-6)
+
+
+def test_lobpcg_raises_without_convergence() -> None:
+    side = 60
+    nodes = np.arange(side * side).reshape(side, side)
+    sources = np.concatenate([nodes[:, :-1].ravel(), nodes[:-1].ravel()])
+    targets = np.concatenate([nodes[:, 1:].ravel(), nodes[1:].ravel()])
+    grid = Graph.from_edges(side * side, sources, targets, direction=EdgeDirection.UNDIRECTED)
+    solver = EigenSolverParameters(
+        method=EigenSolverMethod.LOBPCG, lobpcg=LobpcgEigenSolver(max_iterations=2)
+    )
+    with pytest.raises(ArithmeticError, match="LOBPCG did not converge"):
+        SpectralAnalyzer(solver=solver).algebraic_connectivity(grid)
