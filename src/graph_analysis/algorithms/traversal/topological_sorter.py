@@ -6,6 +6,7 @@ import numpy as np
 from array_type import IndexArray
 
 from ...graphs.graph import Graph
+from ...matrices.coordinates import row_columns
 from ...matrices.degree_direction import DegreeDirection
 
 
@@ -49,11 +50,7 @@ class TopologicalSorter:
         level = 0
         while frontier.size > 0:
             levels[frontier] = level
-            starts, ends = matrix.indptr[frontier], matrix.indptr[frontier + 1]
-            counts = ends - starts
-            # Gather the out-edges of the whole frontier at once.
-            offsets = np.repeat(starts - np.cumsum(counts) + counts, counts)
-            targets = matrix.indices[offsets + np.arange(counts.sum())]
+            targets = row_columns(matrix, frontier)
             # Count per touched node only, so each level costs its own edges, not N.
             touched, decrements = np.unique(targets, return_counts=True)
             remaining[touched] -= decrements

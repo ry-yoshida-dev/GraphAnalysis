@@ -6,8 +6,8 @@ import numpy as np
 from scipy.sparse import csgraph
 
 from ...graphs.graph import Graph
+from ...graphs.node_partition import NodePartition
 from .connection_type import ConnectionType
-from .result import Components
 
 
 @dataclass(frozen=True)
@@ -23,7 +23,7 @@ class ComponentFinder:
 
     connection: ConnectionType = ConnectionType.WEAK
 
-    def find(self, graph: Graph) -> Components:
+    def find(self, graph: Graph) -> NodePartition:
         """
         Find the components.
 
@@ -34,7 +34,7 @@ class ComponentFinder:
 
         Returns
         -------
-        Components
+        NodePartition
             Component label of every node.
         """
         count, labels = csgraph.connected_components(
@@ -42,4 +42,4 @@ class ComponentFinder:
             directed=graph.is_directed,
             connection=self.connection.scipy_code,
         )
-        return Components(labels=labels.astype(np.intp), count=int(count))
+        return NodePartition(labels=labels.astype(np.intp), count=int(count))

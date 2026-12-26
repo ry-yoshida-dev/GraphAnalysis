@@ -2,7 +2,7 @@
 
 ## Overview
 
-Conversion between `Graph` and the graph objects of other libraries. Both libraries are optional dependencies, imported only when a conversion runs. Edge weights travel in a configurable edge attribute.
+Conversion between `Graph` and the graph objects of other libraries, and the typed views of python-igraph that the algorithms delegating to it use. Both libraries are optional dependencies, imported only when a conversion or such an algorithm runs. Edge weights travel in a configurable edge attribute; `LabeledGraph` converts to and from NetworkX with its labels as nodes.
 
 ## Components
 
@@ -14,4 +14,5 @@ Conversion between `Graph` and the graph objects of other libraries. Both librar
 | [igraph_graph.py](igraph_graph.py) | `IgraphGraph`, the typed view of `igraph.Graph` |
 | [igraph_edge_sequence.py](igraph_edge_sequence.py) | `IgraphEdgeSequence`, the typed view of `igraph.EdgeSeq` |
 | [igraph_graph_factory.py](igraph_graph_factory.py) | `IgraphGraphFactory`, the typed view of the `igraph.Graph` constructor |
+| [igraph_clustering.py](igraph_clustering.py) | `IgraphClustering`, the typed view of `igraph.VertexClustering` |
 | [igraph_module.py](igraph_module.py) | `IgraphModule`, the typed view of the `igraph` module |

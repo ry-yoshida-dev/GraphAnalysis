@@ -3,12 +3,16 @@ import pytest
 
 from graph_analysis import EdgeDirection, Graph
 from graph_analysis.algorithms import (
+    BiconnectivityFinder,
     ComponentFinder,
     ConnectionType,
     GraphTraverser,
     TopologicalSorter,
     TraversalOrder,
 )
+
+from .conftest import random_graph
+from .networkx_reference import NetworkxReference
 
 
 def test_breadth_and_depth_first() -> None:
@@ -53,3 +57,23 @@ def test_components() -> None:
     np.testing.assert_array_equal(sorted(weak.sizes), [1, 2, 3])
     np.testing.assert_array_equal(weak.largest(), [0, 1, 2])
     assert not weak.is_connected
+
+
+@pytest.mark.parametrize("seed", [35, 36, 37])
+def test_bridges_and_articulation_points_match_networkx(seed: int) -> None:
+    graph = random_graph(120, 150, EdgeDirection.UNDIRECTED, seed=seed)
+    reference = NetworkxReference(graph)
+    result = BiconnectivityFinder().find(graph)
+    found = list(zip(result.bridges.sources.tolist(), result.bridges.targets.tolist(), strict=True))
+    assert found == reference.bridges()
+    assert result.articulation_points.tolist() == reference.articulation_points()
+
+
+def test_biconnectivity_refuses_directed_graphs() -> None:
+    with pytest.raises(ValueError, match="undirected"):
+        BiconnectivityFinder().find(Graph.from_edges(3, [0, 1], [1, 2]))
+
+
+def test_biconnectivity_on_empty_graph() -> None:
+    graph = Graph.from_edges(0, [], [], direction=EdgeDirection.UNDIRECTED)
+    assert BiconnectivityFinder().find(graph).articulation_points.shape == (0,)

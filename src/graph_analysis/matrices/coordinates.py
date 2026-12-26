@@ -66,3 +66,25 @@ def stored_coordinates(matrix: SparseMatrix) -> tuple[IndexArray, IndexArray]:
     """
     rows = np.repeat(np.arange(matrix.shape[0], dtype=np.intp), np.diff(matrix.indptr))
     return rows, matrix.indices.astype(np.intp)
+
+
+def row_columns(matrix: SparseMatrix, rows: IndexArray) -> IndexArray:
+    """
+    Columns of the stored entries of several rows of a CSR matrix, gathered at once.
+
+    Parameters
+    ----------
+    matrix : SparseMatrix
+        The matrix.
+    rows : IndexArray
+        Rows to gather, with shape ``(R,)``; a repeated row is gathered repeatedly.
+
+    Returns
+    -------
+    IndexArray
+        Columns of the rows' entries, row by row in storage order.
+    """
+    starts = matrix.indptr[rows].astype(np.intp)
+    counts = matrix.indptr[rows + 1].astype(np.intp) - starts
+    offsets = np.repeat(starts - np.cumsum(counts) + counts, counts)
+    return np.asarray(matrix.indices[offsets + np.arange(counts.sum())], dtype=np.intp)

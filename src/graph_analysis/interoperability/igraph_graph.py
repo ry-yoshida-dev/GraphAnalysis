@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from .igraph_clustering import IgraphClustering
 from .igraph_edge_sequence import IgraphEdgeSequence
 
 
@@ -33,4 +34,16 @@ class IgraphGraph(Protocol):
         weights: str | None = None,
     ) -> list[float]:
         """Betweenness of every vertex, with ``weights`` naming an edge attribute."""
+        ...
+
+    def community_leiden(
+        self,
+        objective_function: str = "CPM",
+        weights: str | None = None,
+        resolution: float = 1.0,
+        beta: float = 0.01,
+        initial_membership: list[int] | None = None,
+        n_iterations: int = 2,
+    ) -> IgraphClustering:
+        """Communities by the Leiden algorithm, with ``weights`` naming an edge attribute."""
         ...

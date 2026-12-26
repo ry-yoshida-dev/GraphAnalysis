@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from itertools import islice
+from typing import cast
 
 import networkx as nx
 import numpy as np
@@ -88,3 +89,41 @@ class NetworkxReference:
         )
         size = len(nx.bipartite.maximum_matching(converted, top_nodes=range(left_count))) // 2
         return best_weight, size
+
+    def modularity(self, labels: list[int], resolution: float) -> float:
+        groups: dict[int, set[int]] = {}
+        for node, label in enumerate(labels):
+            groups.setdefault(label, set()).add(node)
+        return float(
+            nx.community.modularity(
+                self.converted, list(groups.values()), weight="weight", resolution=resolution
+            )
+        )
+
+    def triangles(self) -> list[int]:
+        counts = cast(dict[int, int], nx.triangles(self.converted))
+        return [int(counts[node]) for node in range(self.graph.node_count)]
+
+    def clustering(self) -> tuple[Float64Array, float, float]:
+        simple = nx.Graph(self.converted)
+        simple.remove_edges_from(list(nx.selfloop_edges(simple)))
+        local = cast(dict[int, float], nx.clustering(simple))
+        return (
+            _array(local, self.graph.node_count),
+            float(nx.average_clustering(simple)),
+            float(nx.transitivity(simple)),
+        )
+
+    def core_numbers(self) -> list[int]:
+        simple = nx.Graph(self.converted)
+        simple.remove_edges_from(list(nx.selfloop_edges(simple)))
+        cores = nx.core_number(simple)
+        return [int(cores[node]) for node in range(self.graph.node_count)]
+
+    def bridges(self) -> list[tuple[int, int]]:
+        simple = nx.Graph(self.converted)
+        simple.remove_edges_from(list(nx.selfloop_edges(simple)))
+        return sorted((min(u, v), max(u, v)) for u, v in nx.bridges(simple))
+
+    def articulation_points(self) -> list[int]:
+        return sorted(nx.articulation_points(self.converted))

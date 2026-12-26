@@ -13,9 +13,13 @@ Unit tests. Results are checked against NetworkX, SciPy and closed-form values.
 | [test_graph.py](test_graph.py) | `Graph` construction, conversion and the matrices it hands out |
 | [test_matrix.py](test_matrix.py) | The `*Matrix` classes |
 | [test_path.py](test_path.py) | Shortest, nearest-source and K shortest paths |
-| [test_traversal.py](test_traversal.py) | Traversal, topological order and components |
+| [test_traversal.py](test_traversal.py) | Traversal, topological order, components, bridges and articulation points |
 | [test_spanning_tree.py](test_spanning_tree.py) | Spanning forests |
 | [test_spectral.py](test_spectral.py) | Eigen solvers, spectral analysis and clustering |
 | [test_centrality.py](test_centrality.py) | Centrality metrics |
 | [test_flow_matching.py](test_flow_matching.py) | Maximum flow and bipartite matching |
 | [test_interoperability.py](test_interoperability.py) | igraph and NetworkX conversion |
+| [test_community.py](test_community.py) | Community detection, modularity and node partitions |
+| [test_structure.py](test_structure.py) | Triangles, clustering coefficients and core numbers |
+| [test_generators.py](test_generators.py) | Neighbor graphs, random graph models and pair sampling |
+| [test_labels.py](test_labels.py) | Node labels, labeled graphs and labeled NetworkX conversion |

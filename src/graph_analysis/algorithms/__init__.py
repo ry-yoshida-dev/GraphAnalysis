@@ -1,4 +1,12 @@
-from .component import ComponentFinder, Components, ConnectionType
+from .community import (
+    CommunityDetection,
+    CommunityDetectionMethod,
+    CommunityDetector,
+    LeidenCommunityDetector,
+    LeidenObjective,
+    LouvainCommunityDetector,
+)
+from .component import Biconnectivity, BiconnectivityFinder, ComponentFinder, ConnectionType
 from .flow import MaximumFlow, MaximumFlowMethod, MaximumFlowSolver
 from .matching import BipartiteMatcher, BipartiteMatching, BipartiteMatchingObjective
 from .path import (
@@ -32,13 +40,17 @@ from .traversal import GraphTraverser, TopologicalSorter, Traversal, TraversalOr
 
 __all__ = [
     "ArpackEigenSolver",
+    "Biconnectivity",
+    "BiconnectivityFinder",
     "BipartiteMatcher",
     "BipartiteMatching",
     "BipartiteMatchingObjective",
     "ClusterAssigner",
     "ClusterAssignment",
+    "CommunityDetection",
+    "CommunityDetectionMethod",
+    "CommunityDetector",
     "ComponentFinder",
-    "Components",
     "ConnectionType",
     "DenseEigenSolver",
     "DiscretizationClusterAssigner",
@@ -48,7 +60,10 @@ __all__ = [
     "GraphTraverser",
     "KMeansClusterAssigner",
     "KShortestPathFinder",
+    "LeidenCommunityDetector",
+    "LeidenObjective",
     "LobpcgEigenSolver",
+    "LouvainCommunityDetector",
     "MaximumFlow",
     "MaximumFlowMethod",
     "MaximumFlowSolver",

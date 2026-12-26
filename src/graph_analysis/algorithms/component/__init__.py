@@ -1,5 +1,6 @@
+from .biconnectivity import Biconnectivity
+from .biconnectivity_finder import BiconnectivityFinder
 from .connection_type import ConnectionType
 from .finder import ComponentFinder
-from .result import Components
 
-__all__ = ["ComponentFinder", "Components", "ConnectionType"]
+__all__ = ["Biconnectivity", "BiconnectivityFinder", "ComponentFinder", "ConnectionType"]

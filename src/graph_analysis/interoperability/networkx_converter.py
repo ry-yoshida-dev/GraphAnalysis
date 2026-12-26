@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Hashable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -7,6 +8,8 @@ import numpy as np
 
 from ..graphs.edge_direction import EdgeDirection
 from ..graphs.graph import Graph
+from ..graphs.labeled_graph import LabeledGraph
+from ..graphs.node_labels import NodeLabels
 from .optional_dependency import require_module
 
 if TYPE_CHECKING:
@@ -96,16 +99,74 @@ class NetworkxConverter:
         node_count = converted.number_of_nodes()
         if set(converted.nodes) != set(range(node_count)):
             raise ValueError("nodes must be the integers 0 to N - 1; relabel them first")
-        triples = [
-            (int(u), int(v), float(data.get(self.weight_attribute, self.default_weight)))
-            for u, v, data in converted.edges(data=True)
-        ]
-        array = np.asarray(triples, dtype=np.float64).reshape(-1, 3)
+        return self._graph(converted, NodeLabels(range(node_count)))
+
+    def to_labeled_networkx[T: Hashable](self, labeled: LabeledGraph[T]) -> networkx.Graph[T]:
+        """
+        Convert a labeled graph to NetworkX, with the labels as nodes.
+
+        Parameters
+        ----------
+        labeled : LabeledGraph[T]
+            Graph to convert.
+
+        Returns
+        -------
+        networkx.Graph[T]
+            A ``networkx.DiGraph`` for a directed graph, otherwise a ``networkx.Graph``,
+            with every node, including isolated ones.
+
+        Raises
+        ------
+        ModuleNotFoundError
+            If NetworkX is not installed.
+        """
+        require_module("networkx", "networkx")
+        import networkx
+
+        converted: networkx.Graph[T] = (
+            networkx.DiGraph() if labeled.graph.is_directed else networkx.Graph()
+        )
+        converted.add_nodes_from(labeled.labels)
+        edges = labeled.graph.edges()
+        sources = labeled.labels.labels_of(edges.sources)
+        targets = labeled.labels.labels_of(edges.targets)
+        converted.add_edges_from(
+            (source, target, {self.weight_attribute: weight})
+            for source, target, weight in zip(sources, targets, edges.weights.tolist(), strict=True)
+        )
+        return converted
+
+    def from_labeled_networkx[T: Hashable](self, converted: networkx.Graph[T]) -> LabeledGraph[T]:
+        """
+        Convert a NetworkX graph with any hashable nodes.
+
+        Parameters
+        ----------
+        converted : networkx.Graph[T]
+            Graph to convert. Edges without ``weight_attribute`` weigh ``default_weight``.
+
+        Returns
+        -------
+        LabeledGraph[T]
+            The graph, with NetworkX's node order as node indices and the nodes as labels.
+        """
+        labels = NodeLabels(converted.nodes)
+        return LabeledGraph(self._graph(converted, labels), labels)
+
+    def _graph[T: Hashable](self, converted: networkx.Graph[T], labels: NodeLabels[T]) -> Graph:
+        sources: list[T] = []
+        targets: list[T] = []
+        weights: list[float] = []
+        for source, target, data in converted.edges(data=True):
+            sources.append(source)
+            targets.append(target)
+            weights.append(float(data.get(self.weight_attribute, self.default_weight)))
         direction = EdgeDirection.DIRECTED if converted.is_directed() else EdgeDirection.UNDIRECTED
         return Graph.from_edges(
-            node_count,
-            array[:, 0].astype(np.intp),
-            array[:, 1].astype(np.intp),
-            array[:, 2],
+            labels.node_count,
+            labels.indices(sources),
+            labels.indices(targets),
+            np.asarray(weights, dtype=np.float64),
             direction,
         )

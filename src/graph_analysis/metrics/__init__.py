@@ -17,6 +17,8 @@ from .centrality import (
     NetworkxBetweennessSolver,
     PageRankCentrality,
 )
+from .modularity import Modularity
+from .structure import ClusteringCoefficient, CoreNumber, TriangleCount
 
 __all__ = [
     "BetweennessBackend",
@@ -24,8 +26,10 @@ __all__ = [
     "BetweennessSolver",
     "Centrality",
     "CentralityScaling",
+    "ClusteringCoefficient",
     "ClosenessCentrality",
     "ClosenessVariant",
+    "CoreNumber",
     "DanglingNodePolicy",
     "DegreeCentrality",
     "DistanceDirection",
@@ -34,6 +38,8 @@ __all__ = [
     "KatzCentrality",
     "LinearSystemMethod",
     "LinearSystemSolver",
+    "Modularity",
     "NetworkxBetweennessSolver",
     "PageRankCentrality",
+    "TriangleCount",
 ]

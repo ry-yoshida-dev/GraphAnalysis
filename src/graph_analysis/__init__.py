@@ -1,6 +1,15 @@
 """Graph theory on sparse matrices: paths, components, spectra, centrality, flows, and matchings."""
 
-from .graphs import BipartiteGraph, EdgeDirection, EdgeList, EdgeMergeRule, Graph
+from .graphs import (
+    BipartiteGraph,
+    EdgeDirection,
+    EdgeList,
+    EdgeMergeRule,
+    Graph,
+    LabeledGraph,
+    NodeLabels,
+    NodePartition,
+)
 from .matrices import (
     AdjacencyMatrix,
     BiadjacencyMatrix,
@@ -28,8 +37,11 @@ __all__ = [
     "Graph",
     "GraphMatrix",
     "IncidenceMatrix",
+    "LabeledGraph",
     "LaplacianMatrix",
     "LaplacianNormalization",
+    "NodeLabels",
+    "NodePartition",
     "SparseInput",
     "SparseMatrix",
     "TransitionMatrix",

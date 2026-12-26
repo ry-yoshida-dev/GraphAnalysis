@@ -14,24 +14,20 @@ GraphAnalysis (`graph_analysis`) analyzes graphs held as sparse matrices. A `Gra
 | `TransitionMatrix` | `Graph.transition_matrix()` |
 | `BiadjacencyMatrix` | `BipartiteGraph.biadjacency_matrix` |
 
+Nodes are the integers `0` to `N - 1`. `LabeledGraph` builds a graph from edges between named nodes, and its `NodeLabels` translate results back to the names.
+
 Each algorithm is a frozen dataclass configured by its fields. Where several methods exist, an Enum chooses between them:
 
 | Package | Contents |
 |---|---|
-| [graphs/](src/graph_analysis/graphs/README.md) | `Graph`, `BipartiteGraph`, and how repeated edges merge |
+| [graphs/](src/graph_analysis/graphs/README.md) | `Graph`, `BipartiteGraph`, `LabeledGraph`, node partitions, and how repeated edges merge |
 | [matrices/](src/graph_analysis/matrices/README.md) | The `*Matrix` classes |
-| [algorithms/](src/graph_analysis/algorithms/README.md) | Shortest and K shortest paths, traversal, topological order, components, spanning forests, maximum flow and minimum cut, bipartite matching, spectra and spectral clustering |
-| [metrics/](src/graph_analysis/metrics/README.md) | Degree, PageRank, eigenvector, Katz, closeness and betweenness centrality |
+| [algorithms/](src/graph_analysis/algorithms/README.md) | Shortest and K shortest paths, traversal, topological order, components, bridges and articulation points, spanning forests, maximum flow and minimum cut, bipartite matching, community detection (Leiden, Louvain), spectra and spectral clustering |
+| [metrics/](src/graph_analysis/metrics/README.md) | Degree, PageRank, eigenvector, Katz, closeness and betweenness centrality; triangles, clustering coefficients and core numbers; modularity |
+| [generators/](src/graph_analysis/generators/README.md) | k-nearest-neighbor and radius graphs of point clouds; Erdos-Renyi, stochastic block and Barabasi-Albert models |
 | [interoperability/](src/graph_analysis/interoperability/README.md) | Conversion to and from NetworkX and python-igraph |
 
-The algorithms run on `scipy.sparse.csgraph` and `scipy.sparse.linalg`. Betweenness centrality, which SciPy lacks, comes from python-igraph or NetworkX. On a random graph with 20,000 nodes and 100,000 edges, the SciPy-backed algorithms run several times faster than NetworkX:
-
-| Task | GraphAnalysis (s) | NetworkX (s) |
-|---|---|---|
-| Dijkstra from one source | 0.004 | 0.078 |
-| Connected components | 0.001 | 0.011 |
-| Minimum spanning forest | 0.020 | 0.146 |
-| PageRank | 0.013 | 0.059 |
+The algorithms run on `scipy.sparse.csgraph` and `scipy.sparse.linalg`. Betweenness and community detection, which SciPy lacks, come from python-igraph or NetworkX.
 
 ## Installation
 
@@ -39,7 +35,7 @@ The algorithms run on `scipy.sparse.csgraph` and `scipy.sparse.linalg`. Betweenn
 pip install .
 ```
 
-Betweenness centrality and the converters need python-igraph or NetworkX, available as extras:
+Betweenness, community detection and the converters need python-igraph or NetworkX, available as extras:
 
 ```bash
 pip install '.[igraph]'
@@ -47,6 +43,8 @@ pip install '.[networkx]'
 ```
 
 ## Usage
+
+Build a graph from arrays and run algorithms on it:
 
 ```python
 import numpy as np
@@ -73,4 +71,35 @@ print(flow.value, flow.source_side_nodes)  # 1 [0 1 2 3]
 undirected = graph.to_undirected()
 print(SpectralAnalyzer().algebraic_connectivity(undirected))
 print(BetweennessCentrality().compute(undirected))  # needs the igraph extra
+```
+
+Name the nodes, generate graphs, and find communities:
+
+```python
+import numpy as np
+
+from graph_analysis import EdgeDirection, LabeledGraph
+from graph_analysis.algorithms import CommunityDetection, ShortestPathFinder
+from graph_analysis.generators import KNearestNeighborGraphBuilder, StochasticBlockGraphModel
+from graph_analysis.metrics import Modularity, PageRankCentrality
+
+flights = LabeledGraph.from_edges(
+    ["HND", "HND", "ITM", "CTS", "FUK"],
+    ["ITM", "CTS", "FUK", "FUK", "HND"],
+    [500.0, 820.0, 480.0, 1400.0, 880.0],
+    EdgeDirection.UNDIRECTED,
+)
+graph, labels = flights.graph, flights.labels
+start, goal = labels.index("CTS"), labels.index("ITM")
+route = ShortestPathFinder().find(graph, [start]).path(start, goal)
+print(labels.labels_of(route))  # ['CTS', 'HND', 'ITM']
+print(labels.to_dict(PageRankCentrality().compute(graph)))  # {'HND': 0.269..., ...}
+
+model = StochasticBlockGraphModel((50, 50), ((0.3, 0.01), (0.01, 0.3)))
+planted = model.generate()
+communities = CommunityDetection().detect(planted)  # Leiden, needs the igraph extra
+print(communities.count, Modularity().compute(planted, communities))  # 2 0.46...
+
+points = np.random.default_rng(0).normal(size=(1000, 3))
+print(KNearestNeighborGraphBuilder(neighbor_count=8).build(points))
 ```

@@ -1,16 +1,13 @@
 from __future__ import annotations
 
-import importlib
 from dataclasses import dataclass
-from typing import cast
 
 import numpy as np
 
 from ..graphs.edge_direction import EdgeDirection
 from ..graphs.graph import Graph
 from .igraph_graph import IgraphGraph
-from .igraph_module import IgraphModule
-from .optional_dependency import require_module
+from .igraph_module import import_igraph
 
 
 @dataclass(frozen=True)
@@ -57,8 +54,7 @@ class IgraphConverter:
         ModuleNotFoundError
             If python-igraph is not installed.
         """
-        require_module("igraph", "igraph")
-        igraph = cast(IgraphModule, importlib.import_module("igraph"))
+        igraph = import_igraph()
         edges = graph.edges()
         return igraph.Graph(
             n=graph.node_count,

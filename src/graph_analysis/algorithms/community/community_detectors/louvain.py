@@ -1,0 +1,84 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from ....graphs.graph import Graph
+from ....graphs.node_partition import NodePartition
+from ....interoperability import NetworkxConverter
+from ..community_detector import CommunityDetector
+
+
+@dataclass(frozen=True)
+class LouvainCommunityDetector(CommunityDetector):
+    """
+    Communities by the Louvain algorithm, from NetworkX.
+
+    Works on directed and undirected graphs, with directed modularity on directed ones.
+
+    Attributes
+    ----------
+    resolution : float
+        Resolution of modularity, positive. Higher values give more, smaller communities.
+    threshold : float
+        Smallest modularity gain that continues to the next level, positive.
+    max_level : int | None
+        Maximum number of aggregation levels. ``None`` continues until no gain remains.
+    random_seed : int | None
+        Seed of the node order, for reproducible results.
+    converter : NetworkxConverter
+        Conversion to NetworkX.
+    """
+
+    resolution: float = 1.0
+    threshold: float = 1e-7
+    max_level: int | None = None
+    random_seed: int | None = 0
+    converter: NetworkxConverter = field(default_factory=NetworkxConverter)
+
+    def __post_init__(self) -> None:
+        if not self.resolution > 0.0:
+            raise ValueError(f"resolution must be positive, got {self.resolution}")
+        if not self.threshold > 0.0:
+            raise ValueError(f"threshold must be positive, got {self.threshold}")
+        if self.max_level is not None and self.max_level < 1:
+            raise ValueError(f"max_level must be positive, got {self.max_level}")
+
+    def detect(self, graph: Graph, is_weighted: bool) -> NodePartition:
+        """
+        Find communities.
+
+        Parameters
+        ----------
+        graph : Graph
+            Graph to analyze, with non-negative weights when they are used.
+        is_weighted : bool
+            Whether edges count by their weight, or each as one.
+
+        Returns
+        -------
+        NodePartition
+            The communities, numbered in the order their first node appears.
+
+        Raises
+        ------
+        ModuleNotFoundError
+            If NetworkX is not installed.
+        """
+        converted = self.converter.to_networkx(graph)
+        import networkx
+
+        # The stubs leave one parameter type unknown; the call itself is fully typed.
+        communities = networkx.community.louvain_communities(  # pyright: ignore[reportUnknownMemberType]
+            converted,
+            weight=self.converter.weight_attribute if is_weighted else None,
+            resolution=self.resolution,
+            threshold=self.threshold,
+            max_level=self.max_level,
+            seed=self.random_seed,
+        )
+        labels = np.empty(graph.node_count, dtype=np.intp)
+        for label, members in enumerate(communities):
+            labels[np.fromiter(members, dtype=np.intp)] = label
+        return NodePartition.from_labels(labels)
