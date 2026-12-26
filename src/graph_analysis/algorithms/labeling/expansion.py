@@ -3,13 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from array_type import FloatArray, IndexArray
+from array_type import BoolArray, FloatArray, IndexArray
 from numpy.typing import ArrayLike
 
 from ...graphs.graph import Graph
 from ..flow.method import MaximumFlowMethod
 from ..flow.terminal_solver import TerminalCutSolver
 from .costs import LabelCosts
+from .edge_incidence import EdgeIncidence
 from .pairwise import PairwiseCost
 from .potts import PottsCost
 from .result import Labeling
@@ -102,6 +103,7 @@ class AlphaExpansion:
         )
         current = costs.costs_of(labels)
         energy = self._energy(current, labels, first, second, terms)
+        incidence = EdgeIncidence.of(first, second, costs.node_count)
         starts = costs.label_starts
         label_count = costs.label_count
         # Labels tried in a row without a move: once all fail, the labeling is final.
@@ -117,26 +119,40 @@ class AlphaExpansion:
                     break
                 failures += 1
                 entries = slice(starts.item(label), starts.item(label + 1))
-                moved = self._expand(
+                nodes = costs.nodes[entries]
+                node_costs = costs.costs[entries]
+                is_variable = np.not_equal(labels[nodes], label)
+                nodes, node_costs = nodes[is_variable], node_costs[is_variable]
+                if len(nodes) == 0:
+                    continue
+                switched = self._expand(
+                    label, nodes, node_costs, labels, current, first, second, terms, incidence
+                )
+                if switched is None:
+                    continue
+                switched_nodes = nodes[switched]
+                switched_costs = node_costs[switched]
+                change = self._change(
                     label,
-                    costs.nodes[entries],
-                    costs.costs[entries],
+                    switched_nodes,
+                    switched_costs,
                     labels,
                     current,
                     first,
                     second,
                     terms,
+                    incidence,
                 )
-                if moved is None:
-                    continue
-                new_labels, new_current = moved
-                new_energy = self._energy(new_current, new_labels, first, second, terms)
                 # Only a decrease beyond rounding counts as a move.
-                if new_energy < energy - 1e-12 * max(abs(energy), 1.0):
-                    labels, current, energy = new_labels, new_current, new_energy
+                if change < -1e-12 * max(abs(energy), 1.0):
+                    labels[switched_nodes] = label
+                    current[switched_nodes] = switched_costs
+                    energy += change
                     failures = 0
             if cycle_start - energy <= self.cycle_tolerance * abs(cycle_start):
                 break
+        # The running energy drifts by rounding; report it exactly.
+        energy = self._energy(current, labels, first, second, terms)
         return Labeling(labels=labels, energy=energy, cycle_count=cycles)
 
     @staticmethod
@@ -152,6 +168,32 @@ class AlphaExpansion:
         pair_costs = terms.costs(edges, labels[first], labels[second])
         return float(np.sum(current)) + float(np.sum(pair_costs))
 
+    @staticmethod
+    def _change(
+        label: int,
+        nodes: IndexArray,
+        node_costs: FloatArray,
+        labels: IndexArray,
+        current: FloatArray,
+        first: IndexArray,
+        second: IndexArray,
+        terms: PairwiseCost,
+        incidence: EdgeIncidence,
+    ) -> float:
+        """Return the energy change of switching nodes to a label, from their edges."""
+        edges = incidence.edges_of(nodes)
+        incidence.marks[nodes] = True
+        first_labels, second_labels = labels[first[edges]], labels[second[edges]]
+        before = terms.costs(edges, first_labels, second_labels)
+        after = terms.costs(
+            edges,
+            np.where(incidence.marks[first[edges]], label, first_labels),
+            np.where(incidence.marks[second[edges]], label, second_labels),
+        )
+        incidence.marks[nodes] = False
+        data = float(np.sum(node_costs)) - float(np.sum(current[nodes]))
+        return data + float(np.sum(after)) - float(np.sum(before))
+
     def _expand(
         self,
         label: int,
@@ -162,52 +204,53 @@ class AlphaExpansion:
         first: IndexArray,
         second: IndexArray,
         terms: PairwiseCost,
-    ) -> tuple[IndexArray, FloatArray] | None:
+        incidence: EdgeIncidence,
+    ) -> BoolArray | None:
         """
-        Return the labels and costs after the best expansion of a label, if any.
+        Return which of the variable nodes the best expansion of a label switches.
 
         A node that may switch has x = 1 if it does. The pairwise term of an edge between
         two such nodes is
         E(x_i, x_j) = A + (C - A) x_i + (D - C) x_j + (B + C - A - D)(1 - x_i) x_j
         with A, B, C, D its values at (0, 0), (0, 1), (1, 0), (1, 1). The last term is an
         edge i -> j that the cut pays when i keeps and j switches; a negative coefficient
-        is truncated to zero.
+        is truncated to zero. Only the edges at the variable nodes enter the move.
         """
-        is_variable = np.not_equal(labels[nodes], label)
-        nodes, node_costs = nodes[is_variable], node_costs[is_variable]
         count = len(nodes)
-        if count == 0:
-            return None
-        index = np.full(len(labels), -1, dtype=np.intp)
+        index = incidence.index
         index[nodes] = np.arange(count, dtype=np.intp)
+        edges = incidence.edges_of(nodes)
+        edge_first, edge_second = first[edges], second[edges]
+        first_index, second_index = index[edge_first], index[edge_second]
+        index[nodes] = -1
         keep_costs = current[nodes].copy()
         switch_costs = node_costs.copy()
-        first_index, second_index = index[first], index[second]
-        first_labels, second_labels = labels[first], labels[second]
+        first_labels, second_labels = labels[edge_first], labels[edge_second]
         # Edges with one variable end are costs of that end alone.
         for is_first_variable in (True, False):
             variable_index = first_index if is_first_variable else second_index
             fixed_index = second_index if is_first_variable else first_index
-            edges = np.flatnonzero(np.logical_and(variable_index >= 0, fixed_index < 0))
-            ends = variable_index[edges]
-            switched = np.full(len(edges), label, dtype=np.intp)
-            kept_first, kept_second = first_labels[edges], second_labels[edges]
+            chosen = np.flatnonzero(np.logical_and(variable_index >= 0, fixed_index < 0))
+            ends = variable_index[chosen]
+            switched = np.full(len(chosen), label, dtype=np.intp)
+            kept_first, kept_second = first_labels[chosen], second_labels[chosen]
             if is_first_variable:
-                switch = terms.costs(edges, switched, kept_second)
+                switch = terms.costs(edges[chosen], switched, kept_second)
             else:
-                switch = terms.costs(edges, kept_first, switched)
+                switch = terms.costs(edges[chosen], kept_first, switched)
             keep_costs += np.bincount(
-                ends, terms.costs(edges, kept_first, kept_second), minlength=count
+                ends, terms.costs(edges[chosen], kept_first, kept_second), minlength=count
             )
             switch_costs += np.bincount(ends, switch, minlength=count)
-        edges = np.flatnonzero(np.logical_and(first_index >= 0, second_index >= 0))
-        i, j = first_index[edges], second_index[edges]
-        alphas = np.full(len(edges), label, dtype=np.intp)
-        both_first, both_second = first_labels[edges], second_labels[edges]
-        a = terms.costs(edges, both_first, both_second)
-        b = terms.costs(edges, both_first, alphas)
-        c = terms.costs(edges, alphas, both_second)
-        d = terms.costs(edges, alphas, alphas)
+        chosen = np.flatnonzero(np.logical_and(first_index >= 0, second_index >= 0))
+        i, j = first_index[chosen], second_index[chosen]
+        pair_edges = edges[chosen]
+        alphas = np.full(len(chosen), label, dtype=np.intp)
+        both_first, both_second = first_labels[chosen], second_labels[chosen]
+        a = terms.costs(pair_edges, both_first, both_second)
+        b = terms.costs(pair_edges, both_first, alphas)
+        c = terms.costs(pair_edges, alphas, both_second)
+        d = terms.costs(pair_edges, alphas, alphas)
         # The constant A drops out; x_i and x_j carry C - A and D - C.
         switch_costs += np.bincount(i, c - a, minlength=count)
         switch_costs += np.bincount(j, d - c, minlength=count)
@@ -222,8 +265,4 @@ class AlphaExpansion:
         switched_nodes = ~cut.is_source_side
         if not np.any(switched_nodes):
             return None
-        new_labels = labels.copy()
-        new_labels[nodes[switched_nodes]] = label
-        new_current = current.copy()
-        new_current[nodes[switched_nodes]] = node_costs[switched_nodes]
-        return new_labels, new_current
+        return np.asarray(switched_nodes, dtype=np.bool_)
