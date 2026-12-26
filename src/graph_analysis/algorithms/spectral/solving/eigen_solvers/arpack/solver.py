@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from parameter_validator import ParameterValidator
 from scipy.sparse.linalg import eigsh
 
 from ......matrices.type_alias import SparseMatrix
@@ -61,6 +62,18 @@ class ArpackEigenSolver(EigenSolver):
     random_seed: int | None = 0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(
+            tolerance=self.tolerance,
+            fill_ratio_limit=self.fill_ratio_limit,
+            relative_shift=self.relative_shift,
+        )
+        ParameterValidator.require_integers(
+            max_iterations=self.max_iterations, lanczos_vector_count=self.lanczos_vector_count
+        )
+        ParameterValidator.require_instances(
+            SpectralTransform, spectral_transform=self.spectral_transform
+        )
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
         if self.tolerance < 0.0:
             raise ValueError(f"tolerance must be non-negative, got {self.tolerance}")
         if self.max_iterations is not None and self.max_iterations < 1:

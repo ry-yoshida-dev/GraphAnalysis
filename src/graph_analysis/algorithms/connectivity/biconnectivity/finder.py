@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
+from parameter_validator import ParameterValidator
 
 from ....graphs.edges.edge_list import EdgeList
 from ....graphs.graph import Graph
@@ -31,6 +32,10 @@ class BiconnectivityFinder:
 
     method: BiconnectivityMethod = BiconnectivityMethod.HOPCROFT_TARJAN
     converter: IgraphConverter = field(default_factory=IgraphConverter)
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(BiconnectivityMethod, method=self.method)
+        ParameterValidator.require_instances(IgraphConverter, converter=self.converter)
 
     def find(self, graph: Graph) -> Biconnectivity:
         """

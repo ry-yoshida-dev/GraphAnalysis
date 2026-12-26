@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from ...graphs.graph import Graph
 from ...matrices.laplacian_normalization import LaplacianNormalization
@@ -37,6 +38,13 @@ class SpectralAnalyzer:
     normalization: LaplacianNormalization = LaplacianNormalization.UNNORMALIZED
     is_weighted: bool = True
     solver: EigenSolverParameters = field(default_factory=EigenSolverParameters)
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(
+            LaplacianNormalization, normalization=self.normalization
+        )
+        ParameterValidator.require_booleans(is_weighted=self.is_weighted)
+        ParameterValidator.require_instances(EigenSolverParameters, solver=self.solver)
 
     def laplacian_spectrum(
         self, graph: Graph, count: int, end: SpectrumEnd = SpectrumEnd.SMALLEST

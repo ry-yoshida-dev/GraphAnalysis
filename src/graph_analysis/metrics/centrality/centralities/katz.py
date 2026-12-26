@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from ....graphs.graph import Graph
 from ....matrices.type_alias import SparseMatrix
@@ -54,6 +55,13 @@ class KatzCentrality(Centrality):
     solver: LinearSystemSolver = field(default_factory=LinearSystemSolver)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(attenuation=self.attenuation, bias=self.bias)
+        ParameterValidator.require_booleans(
+            is_weighted=self.is_weighted, is_convergence_checked=self.is_convergence_checked
+        )
+        if self.scaling is not None:
+            ParameterValidator.require_instances(CentralityScaling, scaling=self.scaling)
+        ParameterValidator.require_instances(LinearSystemSolver, solver=self.solver)
         if not self.attenuation > 0.0:
             raise ValueError(f"attenuation must be positive, got {self.attenuation}")
         if not self.bias > 0.0:

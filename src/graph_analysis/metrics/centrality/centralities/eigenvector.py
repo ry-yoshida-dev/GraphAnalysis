@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 from scipy.sparse.linalg import eigs, eigsh
 
 from ....graphs.graph import Graph
@@ -59,6 +60,15 @@ class EigenvectorCentrality(Centrality):
     degeneracy_tolerance: float = 1e-8
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(
+            is_weighted=self.is_weighted, is_uniqueness_checked=self.is_uniqueness_checked
+        )
+        ParameterValidator.require_instances(CentralityScaling, scaling=self.scaling)
+        ParameterValidator.require_real_numbers(
+            tolerance=self.tolerance, degeneracy_tolerance=self.degeneracy_tolerance
+        )
+        ParameterValidator.require_integers(max_iterations=self.max_iterations)
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
         if not self.degeneracy_tolerance >= 0.0:
             raise ValueError(
                 f"degeneracy_tolerance must be non-negative, got {self.degeneracy_tolerance}"

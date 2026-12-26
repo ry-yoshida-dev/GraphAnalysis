@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from .eigen_solver import EigenSolver
 from .eigen_solvers import ArpackEigenSolver, DenseEigenSolver, LobpcgEigenSolver
 from .method import EigenSolverMethod
@@ -30,6 +32,10 @@ class EigenSolverParameters:
     lobpcg: LobpcgEigenSolver = field(default_factory=LobpcgEigenSolver)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(EigenSolverMethod, method=self.method)
+        ParameterValidator.require_integers(dense_size_limit=self.dense_size_limit)
+        ParameterValidator.require_instances(ArpackEigenSolver, arpack=self.arpack)
+        ParameterValidator.require_instances(LobpcgEigenSolver, lobpcg=self.lobpcg)
         if self.dense_size_limit < 0:
             raise ValueError(f"dense_size_limit must be non-negative, got {self.dense_size_limit}")
 

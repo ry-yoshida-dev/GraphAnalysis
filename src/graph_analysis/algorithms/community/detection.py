@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ...graphs.graph import Graph
 from ...graphs.nodes.partition import NodePartition
 from .community_detector import CommunityDetector
@@ -33,6 +35,12 @@ class CommunityDetection:
     is_weighted: bool = True
     leiden: LeidenCommunityDetector = field(default_factory=LeidenCommunityDetector)
     louvain: LouvainCommunityDetector = field(default_factory=LouvainCommunityDetector)
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(CommunityDetectionMethod, method=self.method)
+        ParameterValidator.require_booleans(is_weighted=self.is_weighted)
+        ParameterValidator.require_instances(LeidenCommunityDetector, leiden=self.leiden)
+        ParameterValidator.require_instances(LouvainCommunityDetector, louvain=self.louvain)
 
     @property
     def detector(self) -> CommunityDetector:

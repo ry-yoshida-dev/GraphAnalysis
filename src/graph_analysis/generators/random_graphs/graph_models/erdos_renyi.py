@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from parameter_validator import ParameterValidator
 
 from ....graphs.edges.direction import EdgeDirection
 from ....graphs.graph import Graph
@@ -36,6 +37,10 @@ class ErdosRenyiGraphModel(GraphModel):
     random_seed: int | None = 0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(node_count=self.node_count)
+        ParameterValidator.require_real_numbers(edge_probability=self.edge_probability)
+        ParameterValidator.require_instances(EdgeDirection, direction=self.direction)
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
         validated_node_count(self.node_count)
         if not 0.0 <= self.edge_probability <= 1.0:
             raise ValueError(f"edge_probability must lie in [0, 1], got {self.edge_probability}")

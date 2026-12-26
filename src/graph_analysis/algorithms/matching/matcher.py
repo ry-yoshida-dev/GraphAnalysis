@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import IndexArray
+from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph, csr_array
 
 from ...graphs.bipartite import BipartiteGraph
@@ -32,6 +33,9 @@ class BipartiteMatcher:
     """
 
     objective: BipartiteMatchingObjective = BipartiteMatchingObjective.MAXIMUM_CARDINALITY
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(BipartiteMatchingObjective, objective=self.objective)
 
     def match(self, graph: BipartiteGraph) -> BipartiteMatching:
         """

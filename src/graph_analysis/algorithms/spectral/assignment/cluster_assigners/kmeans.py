@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array, IndexArray
+from parameter_validator import ParameterValidator
 
 from ..cluster_assigner import ClusterAssigner
 
@@ -34,6 +35,11 @@ class KMeansClusterAssigner(ClusterAssigner):
     random_seed: int | None = 0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            restart_count=self.restart_count, max_iterations=self.max_iterations
+        )
+        ParameterValidator.require_real_numbers(tolerance=self.tolerance)
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
         if self.restart_count < 1:
             raise ValueError(f"restart_count must be positive, got {self.restart_count}")
         if self.max_iterations < 1:

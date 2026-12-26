@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from .....graphs.graph import Graph
 from ...centrality import Centrality
@@ -41,6 +42,14 @@ class BetweennessCentrality(Centrality):
     is_normalized: bool = True
     igraph: IgraphBetweennessSolver = field(default_factory=IgraphBetweennessSolver)
     networkx: NetworkxBetweennessSolver = field(default_factory=NetworkxBetweennessSolver)
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(BetweennessBackend, backend=self.backend)
+        ParameterValidator.require_booleans(
+            is_weighted=self.is_weighted, is_normalized=self.is_normalized
+        )
+        ParameterValidator.require_instances(IgraphBetweennessSolver, igraph=self.igraph)
+        ParameterValidator.require_instances(NetworkxBetweennessSolver, networkx=self.networkx)
 
     @property
     def solver(self) -> BetweennessSolver:

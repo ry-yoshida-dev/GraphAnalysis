@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from array_type import Float64Array, IndexArray
+from parameter_validator import ParameterValidator
 
 from .....algorithms.path.shortest.finder import ShortestPathFinder
 from .....graphs.graph import Graph
@@ -41,6 +42,13 @@ class ClosenessCentrality(Centrality):
     batch_size: int = 512
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(ClosenessVariant, variant=self.variant)
+        ParameterValidator.require_instances(DistanceDirection, direction=self.direction)
+        ParameterValidator.require_booleans(
+            is_wasserman_faust_scaled=self.is_wasserman_faust_scaled
+        )
+        ParameterValidator.require_instances(ShortestPathFinder, path_finder=self.path_finder)
+        ParameterValidator.require_integers(batch_size=self.batch_size)
         if self.batch_size < 1:
             raise ValueError(f"batch_size must be positive, got {self.batch_size}")
 

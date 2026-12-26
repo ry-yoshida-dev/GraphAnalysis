@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import BoolArray, FloatArray, IndexArray
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 
 from ...graphs.graph import Graph
 from ..flow.method import MaximumFlowMethod
@@ -47,6 +48,9 @@ class AlphaExpansion:
     method: MaximumFlowMethod = MaximumFlowMethod.DINIC
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(max_cycles=self.max_cycles)
+        ParameterValidator.require_real_numbers(cycle_tolerance=self.cycle_tolerance)
+        ParameterValidator.require_instances(MaximumFlowMethod, method=self.method)
         if self.max_cycles < 0:
             raise ValueError("max_cycles must be non-negative")
         if not self.cycle_tolerance >= 0.0:

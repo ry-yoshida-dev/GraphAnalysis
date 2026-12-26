@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 from scipy.sparse import eye_array
 from scipy.sparse.linalg import gmres, spsolve
 
@@ -48,6 +49,13 @@ class LinearSystemSolver:
     stagnation_ratio: float = 0.9
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(LinearSystemMethod, method=self.method)
+        ParameterValidator.require_real_numbers(
+            tolerance=self.tolerance, stagnation_ratio=self.stagnation_ratio
+        )
+        ParameterValidator.require_integers(
+            max_iterations=self.max_iterations, restart_length=self.restart_length
+        )
         if not self.tolerance > 0.0:
             raise ValueError(f"tolerance must be positive, got {self.tolerance}")
         if self.max_iterations < 1:

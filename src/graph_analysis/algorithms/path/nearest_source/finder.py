@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
 from ....graphs.graph import Graph
@@ -38,6 +39,8 @@ class NearestSourceFinder:
     distance_limit: float = math.inf
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_weighted=self.is_weighted)
+        ParameterValidator.require_real_numbers(distance_limit=self.distance_limit)
         if not self.distance_limit > 0.0:
             raise ValueError(f"distance_limit must be positive, got {self.distance_limit}")
 

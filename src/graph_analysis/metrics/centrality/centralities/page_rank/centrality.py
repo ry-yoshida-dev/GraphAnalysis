@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 from scipy.sparse import csr_array, diags_array
 
 from .....graphs.graph import Graph
@@ -48,6 +49,12 @@ class PageRankCentrality(Centrality):
     solver: LinearSystemSolver = field(default_factory=LinearSystemSolver)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(damping=self.damping)
+        ParameterValidator.require_booleans(is_weighted=self.is_weighted)
+        ParameterValidator.require_instances(
+            DanglingNodePolicy, dangling_policy=self.dangling_policy
+        )
+        ParameterValidator.require_instances(LinearSystemSolver, solver=self.solver)
         if not 0.0 <= self.damping < 1.0:
             raise ValueError(f"damping must lie in [0, 1), got {self.damping}")
         if self.personalization is not None:

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
 from ....graphs.graph import Graph
@@ -22,6 +23,9 @@ class ComponentFinder:
     """
 
     connection: ConnectionType = ConnectionType.WEAK
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(ConnectionType, connection=self.connection)
 
     def find(self, graph: Graph) -> NodePartition:
         """

@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from array_type import IndexArray
+from parameter_validator import ParameterValidator
 
 from ...graphs.graph import Graph
 from ...matrices.laplacian_normalization import LaplacianNormalization
@@ -57,6 +58,19 @@ class SpectralClustering:
     solver: EigenSolverParameters = field(default_factory=EigenSolverParameters)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(cluster_count=self.cluster_count)
+        ParameterValidator.require_instances(
+            LaplacianNormalization, normalization=self.normalization
+        )
+        ParameterValidator.require_booleans(
+            is_row_normalized=self.is_row_normalized, is_weighted=self.is_weighted
+        )
+        ParameterValidator.require_instances(ClusterAssignment, assignment=self.assignment)
+        ParameterValidator.require_instances(KMeansClusterAssigner, kmeans=self.kmeans)
+        ParameterValidator.require_instances(
+            DiscretizationClusterAssigner, discretization=self.discretization
+        )
+        ParameterValidator.require_instances(EigenSolverParameters, solver=self.solver)
         if self.cluster_count < 1:
             raise ValueError(f"cluster_count must be positive, got {self.cluster_count}")
 

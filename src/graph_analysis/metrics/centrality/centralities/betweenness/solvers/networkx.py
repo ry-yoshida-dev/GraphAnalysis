@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from ......graphs.graph import Graph
 from ......interoperability import NetworkxConverter
@@ -31,6 +32,9 @@ class NetworkxBetweennessSolver(BetweennessSolver):
     converter: NetworkxConverter = field(default_factory=NetworkxConverter)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(sample_count=self.sample_count)
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
+        ParameterValidator.require_instances(NetworkxConverter, converter=self.converter)
         if self.sample_count is not None and self.sample_count < 1:
             raise ValueError(f"sample_count must be positive, got {self.sample_count}")
 

@@ -24,3 +24,4 @@ Unit tests. Results are checked against NetworkX, SciPy and closed-form values.
 | [test_structure.py](test_structure.py) | Triangles, clustering coefficients and core numbers |
 | [test_generators.py](test_generators.py) | Neighbor graphs, random graph models and pair sampling |
 | [test_labels.py](test_labels.py) | Node labels, labeled graphs and labeled NetworkX conversion |
+| [test_parameter_validation.py](test_parameter_validation.py) | Settings reject values of the wrong type, NaN and out-of-range seeds |

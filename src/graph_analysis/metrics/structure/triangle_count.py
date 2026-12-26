@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array, IndexArray
+from parameter_validator import ParameterValidator
 
 from ...graphs.graph import Graph
 from ...matrices.coordinates import coordinate_matrix, row_columns, stored_coordinates
@@ -29,6 +30,7 @@ class TriangleCount:
     max_block_wedge_count: int = 10_000_000
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(max_block_wedge_count=self.max_block_wedge_count)
         if self.max_block_wedge_count < 1:
             raise ValueError(
                 f"max_block_wedge_count must be positive, got {self.max_block_wedge_count}"

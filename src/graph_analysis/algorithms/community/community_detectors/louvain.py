@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
+from parameter_validator import ParameterValidator
 
 from ....graphs.graph import Graph
 from ....graphs.nodes.partition import NodePartition
@@ -38,6 +39,12 @@ class LouvainCommunityDetector(CommunityDetector):
     converter: NetworkxConverter = field(default_factory=NetworkxConverter)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(
+            resolution=self.resolution, threshold=self.threshold
+        )
+        ParameterValidator.require_integers(max_level=self.max_level)
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
+        ParameterValidator.require_instances(NetworkxConverter, converter=self.converter)
         if not self.resolution > 0.0:
             raise ValueError(f"resolution must be positive, got {self.resolution}")
         if not self.threshold > 0.0:

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import IndexArray
+from parameter_validator import ParameterValidator
 
 from ...graphs.graph import Graph
 from ...matrices.coordinates import row_columns
@@ -33,6 +34,7 @@ class TopologicalSorter:
     minimum_batch_size: int = 64
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(minimum_batch_size=self.minimum_batch_size)
         if self.minimum_batch_size < 1:
             raise ValueError(f"minimum_batch_size must be positive, got {self.minimum_batch_size}")
 

@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 from scipy.spatial import KDTree
 
 from ....graphs.edges.direction import EdgeDirection
@@ -40,6 +41,9 @@ class RadiusNeighborGraphBuilder(NeighborGraphBuilder):
     distance: MinkowskiDistance = field(default_factory=MinkowskiDistance)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(radius=self.radius)
+        ParameterValidator.require_instances(EdgeWeighter, weighter=self.weighter)
+        ParameterValidator.require_instances(MinkowskiDistance, distance=self.distance)
         if not self.radius > 0.0:
             raise ValueError(f"radius must be positive, got {self.radius}")
 

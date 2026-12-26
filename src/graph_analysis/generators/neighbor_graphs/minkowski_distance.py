@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,7 @@ class MinkowskiDistance:
     order: float = 2.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(order=self.order)
         if not self.order >= 1.0:
             raise ValueError(f"order must be at least 1, got {self.order}")
 

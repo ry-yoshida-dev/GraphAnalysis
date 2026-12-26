@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from parameter_validator import ParameterValidator
 
 from ...graphs.graph import Graph
 from ...graphs.nodes.partition import NodePartition
@@ -32,6 +33,8 @@ class Modularity:
     is_weighted: bool = True
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_real_numbers(resolution=self.resolution)
+        ParameterValidator.require_booleans(is_weighted=self.is_weighted)
         if not self.resolution > 0.0:
             raise ValueError(f"resolution must be positive, got {self.resolution}")
 

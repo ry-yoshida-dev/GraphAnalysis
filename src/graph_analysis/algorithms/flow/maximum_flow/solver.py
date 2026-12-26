@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph, csr_array
 
 from ....graphs.edges.edge_list import EdgeList
@@ -30,6 +31,9 @@ class MaximumFlowSolver:
     """
 
     method: MaximumFlowMethod = MaximumFlowMethod.DINIC
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(MaximumFlowMethod, method=self.method)
 
     def solve(self, graph: Graph, source: int, sink: int) -> MaximumFlow:
         """

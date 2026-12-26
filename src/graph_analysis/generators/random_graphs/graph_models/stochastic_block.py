@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import Int64Array
+from parameter_validator import ParameterValidator
 
 from ....graphs.edges.direction import EdgeDirection
 from ....graphs.graph import Graph
@@ -39,6 +40,14 @@ class StochasticBlockGraphModel(GraphModel):
     random_seed: int | None = 0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(
+            tuple, block_sizes=self.block_sizes, edge_probabilities=self.edge_probabilities
+        )
+        ParameterValidator.require_integers(
+            **{f"block_sizes[{index}]": size for index, size in enumerate(self.block_sizes)}
+        )
+        ParameterValidator.require_instances(EdgeDirection, direction=self.direction)
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
         if any(size < 0 for size in self.block_sizes):
             raise ValueError(f"block sizes must be non-negative, got {self.block_sizes}")
         validated_node_count(sum(self.block_sizes))

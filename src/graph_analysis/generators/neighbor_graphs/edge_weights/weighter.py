@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from .weighting import EdgeWeighting
 
@@ -31,6 +32,9 @@ class EdgeWeighter:
     bandwidth: float | None = None
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(EdgeWeighting, weighting=self.weighting)
+        if self.bandwidth is not None:
+            ParameterValidator.require_real_numbers(bandwidth=self.bandwidth)
         if self.bandwidth is None:
             return
         if self.weighting is not EdgeWeighting.GAUSSIAN:

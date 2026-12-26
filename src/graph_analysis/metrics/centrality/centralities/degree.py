@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from ....graphs.graph import Graph
 from ....matrices.degree_direction import DegreeDirection
@@ -28,6 +29,12 @@ class DegreeCentrality(Centrality):
     direction: DegreeDirection = DegreeDirection.OUT
     is_weighted: bool = False
     is_normalized: bool = True
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(DegreeDirection, direction=self.direction)
+        ParameterValidator.require_booleans(
+            is_weighted=self.is_weighted, is_normalized=self.is_normalized
+        )
 
     def compute(self, graph: Graph) -> Float64Array:
         """

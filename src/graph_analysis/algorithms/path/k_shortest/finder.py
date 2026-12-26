@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
 from ....graphs.graph import Graph
@@ -26,6 +27,9 @@ class KShortestPathFinder:
     """
 
     is_weighted: bool = True
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_booleans(is_weighted=self.is_weighted)
 
     def find(self, graph: Graph, source: int, target: int, path_count: int) -> RankedPaths:
         """

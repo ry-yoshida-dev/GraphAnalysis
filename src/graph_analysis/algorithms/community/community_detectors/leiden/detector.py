@@ -3,6 +3,8 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from .....graphs.graph import Graph
 from .....graphs.nodes.partition import NodePartition
 from .....interoperability import IgraphConverter
@@ -55,6 +57,11 @@ class LeidenCommunityDetector(CommunityDetector):
     converter: IgraphConverter = field(default_factory=IgraphConverter)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(LeidenObjective, objective=self.objective)
+        ParameterValidator.require_real_numbers(resolution=self.resolution, beta=self.beta)
+        ParameterValidator.require_integers(iteration_count=self.iteration_count)
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
+        ParameterValidator.require_instances(IgraphConverter, converter=self.converter)
         if not self.resolution > 0.0:
             raise ValueError(f"resolution must be positive, got {self.resolution}")
         if not self.beta > 0.0:

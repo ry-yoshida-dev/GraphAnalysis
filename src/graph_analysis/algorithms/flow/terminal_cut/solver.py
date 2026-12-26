@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import FloatArray
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 
 from ....graphs.graph import Graph
 from ..maximum_flow.solver import MaximumFlowSolver
@@ -35,6 +36,9 @@ class TerminalCutSolver:
     """
 
     method: MaximumFlowMethod = MaximumFlowMethod.DINIC
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(MaximumFlowMethod, method=self.method)
 
     def solve(
         self, graph: Graph, source_capacities: ArrayLike, sink_capacities: ArrayLike

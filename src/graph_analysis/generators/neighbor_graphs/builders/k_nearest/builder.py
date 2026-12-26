@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 from scipy.spatial import KDTree
 
 from .....graphs.edges.merge_rule import EdgeMergeRule
@@ -44,6 +45,10 @@ class KNearestNeighborGraphBuilder(NeighborGraphBuilder):
     distance: MinkowskiDistance = field(default_factory=MinkowskiDistance)
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(neighbor_count=self.neighbor_count)
+        ParameterValidator.require_instances(NeighborRelation, relation=self.relation)
+        ParameterValidator.require_instances(EdgeWeighter, weighter=self.weighter)
+        ParameterValidator.require_instances(MinkowskiDistance, distance=self.distance)
         if self.neighbor_count < 1:
             raise ValueError(f"neighbor_count must be positive, got {self.neighbor_count}")
 

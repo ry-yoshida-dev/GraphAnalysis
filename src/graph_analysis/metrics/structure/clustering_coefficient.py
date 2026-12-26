@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from ...graphs.graph import Graph
 from .triangle_count import TriangleCount
@@ -24,6 +25,9 @@ class ClusteringCoefficient:
     """
 
     triangle_count: TriangleCount = field(default_factory=TriangleCount)
+
+    def __post_init__(self) -> None:
+        ParameterValidator.require_instances(TriangleCount, triangle_count=self.triangle_count)
 
     def compute(self, graph: Graph) -> Float64Array:
         """

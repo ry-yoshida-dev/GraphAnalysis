@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
+from parameter_validator import ParameterValidator
 
 from ...graphs.edges.direction import EdgeDirection
 from ...graphs.graph import Graph
@@ -35,6 +36,8 @@ class NetworkxConverter:
     default_weight: float = 1.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_instances(str, weight_attribute=self.weight_attribute)
+        ParameterValidator.require_finite_numbers(default_weight=self.default_weight)
         if not self.weight_attribute:
             raise ValueError("weight_attribute must not be empty")
         if not np.isfinite(self.default_weight):

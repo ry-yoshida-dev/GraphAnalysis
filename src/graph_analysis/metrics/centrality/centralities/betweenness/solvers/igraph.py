@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from ......graphs.graph import Graph
 from ......interoperability import IgraphConverter
@@ -28,6 +29,9 @@ class IgraphBetweennessSolver(BetweennessSolver):
     converter: IgraphConverter = field(default_factory=IgraphConverter)
 
     def __post_init__(self) -> None:
+        if self.path_length_cutoff is not None:
+            ParameterValidator.require_real_numbers(path_length_cutoff=self.path_length_cutoff)
+        ParameterValidator.require_instances(IgraphConverter, converter=self.converter)
         if self.path_length_cutoff is not None and not self.path_length_cutoff > 0.0:
             raise ValueError(f"path_length_cutoff must be positive, got {self.path_length_cutoff}")
 

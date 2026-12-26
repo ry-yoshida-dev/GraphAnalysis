@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from parameter_validator import ParameterValidator
 
 from ....graphs.edges.direction import EdgeDirection
 from ....graphs.graph import Graph
@@ -34,6 +35,10 @@ class BarabasiAlbertGraphModel(GraphModel):
     random_seed: int | None = 0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(
+            node_count=self.node_count, attachment_count=self.attachment_count
+        )
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
         if self.attachment_count < 1:
             raise ValueError(f"attachment_count must be positive, got {self.attachment_count}")
         if self.node_count <= self.attachment_count:

@@ -4,6 +4,7 @@ import warnings
 from dataclasses import dataclass
 
 import numpy as np
+from parameter_validator import ParameterValidator
 from scipy.sparse import diags_array
 from scipy.sparse.linalg import lobpcg
 
@@ -51,6 +52,11 @@ class LobpcgEigenSolver(EigenSolver):
     random_seed: int | None = 0
 
     def __post_init__(self) -> None:
+        if self.tolerance is not None:
+            ParameterValidator.require_real_numbers(tolerance=self.tolerance)
+        ParameterValidator.require_integers(max_iterations=self.max_iterations)
+        ParameterValidator.require_booleans(is_jacobi_preconditioned=self.is_jacobi_preconditioned)
+        ParameterValidator.require_seeds(random_seed=self.random_seed)
         if self.tolerance is not None and not self.tolerance > 0.0:
             raise ValueError(f"tolerance must be positive, got {self.tolerance}")
         if self.max_iterations < 1:
