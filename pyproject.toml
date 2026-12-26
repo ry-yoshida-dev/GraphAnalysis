@@ -53,17 +53,25 @@ where = ["src"]
 graph_analysis = ["py.typed"]
 
 [tool.mypy]
-files = ["src", "tests"]
+files = ["src", "tests", "benchmarks"]
 strict = true
 python_version = "3.12"
 
 [tool.basedpyright]
 pythonVersion = "3.12"
-include = ["src", "tests"]
+include = ["src", "tests", "benchmarks"]
 typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 
-# NetworkX's stubs leave some return types unknown; only the reference helpers call it untyped.
+# NetworkX's stubs leave some return types unknown; only the benchmarks and the test reference
+# helpers call it untyped.
+[[tool.basedpyright.executionEnvironments]]
+root = "benchmarks"
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+reportUnknownLambdaType = false
+
 [[tool.basedpyright.executionEnvironments]]
 root = "tests/networkx_reference.py"
 reportUnknownMemberType = false

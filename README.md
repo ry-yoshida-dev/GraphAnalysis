@@ -27,7 +27,18 @@ Each algorithm is a frozen dataclass configured by its fields. Where several met
 | [generators/](src/graph_analysis/generators/README.md) | k-nearest-neighbor and radius graphs of point clouds; Erdos-Renyi, stochastic block and Barabasi-Albert models |
 | [interoperability/](src/graph_analysis/interoperability/README.md) | Conversion to and from NetworkX and python-igraph |
 
-The algorithms run on `scipy.sparse.csgraph` and `scipy.sparse.linalg`. Betweenness and community detection, which SciPy lacks, come from python-igraph or NetworkX.
+The algorithms run on `scipy.sparse.csgraph` and `scipy.sparse.linalg`. Betweenness and community detection, which SciPy lacks, come from python-igraph or NetworkX. On a random undirected graph of 20,000 nodes and 100,000 drawn edges (99,973 after dropping self-loops and merging repeats), with default settings on both sides, GraphAnalysis runs faster than NetworkX on every task measured; [benchmarks/](benchmarks/README.md) reproduces the table:
+
+| Task | GraphAnalysis (s) | NetworkX (s) |
+|---|---|---|
+| Dijkstra from one source | 0.003 | 0.070 |
+| Connected components | 0.001 | 0.009 |
+| Minimum spanning forest | 0.017 | 0.118 |
+| PageRank | 0.013 | 0.048 |
+| Triangles per node | 0.015 | 0.055 |
+| Core numbers | 0.009 | 0.037 |
+| Communities (Leiden; NetworkX: Louvain) | 0.075 | 1.842 |
+| Algebraic connectivity | 0.092 | 3.265 |
 
 ## Installation
 
