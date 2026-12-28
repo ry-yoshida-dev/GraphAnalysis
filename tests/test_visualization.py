@@ -61,12 +61,11 @@ def test_directed_edges_are_arrows() -> None:
 
 
 def test_draws_with_the_default_layout_and_every_input(direction: EdgeDirection) -> None:
-    graph = cycle(direction)
+    graph = WeightMatrix(cycle(direction).sparse, NodeLabels("abcd"))
     maker = GraphVisualizer().draw(
         graph,
         node_colors=[0.1, 0.2, np.inf, 0.4],
         node_sizes=[1, 2, 3, 4],
-        labels=NodeLabels("abcd"),
         highlight=Highlight.from_path([0, 1, 2]),
     )
     assert [text.get_text() for text in maker.ax[0][0].texts] == ["a", "b", "c", "d"]
@@ -168,7 +167,6 @@ def test_draws_on_a_subplot_of_an_existing_figure() -> None:
         {"positions": np.full((4, 2), np.nan)},
         {"node_colors": [1.0]},
         {"node_sizes": [1.0, 2.0, 3.0, np.inf]},
-        {"labels": NodeLabels("abc")},
         {"node_colors": NodePartition(np.zeros(3, dtype=np.intp), 1)},
     ],
 )

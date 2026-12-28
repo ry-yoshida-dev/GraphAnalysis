@@ -1,6 +1,5 @@
 """Graph theory on sparse matrices: paths, components, spectra, centrality, flows, and matchings."""
 
-from .labels import LabeledMatrix, NodeLabels
 from .matrix import (
     AdjacencyMatrix,
     BiadjacencyMatrix,
@@ -13,6 +12,7 @@ from .matrix import (
     LaplacianMatrix,
     LaplacianNormalization,
     Matrix,
+    NodeLabels,
     SparseInput,
     SparseMatrix,
     TransitionMatrix,
@@ -30,7 +30,6 @@ __all__ = [
     "EdgeList",
     "EdgeMergeRule",
     "IncidenceMatrix",
-    "LabeledMatrix",
     "LaplacianMatrix",
     "LaplacianNormalization",
     "Matrix",

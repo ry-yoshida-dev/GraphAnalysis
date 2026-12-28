@@ -21,7 +21,7 @@ def _array(scores: Mapping[int, float], node_count: int) -> Float64Array:
 class NetworkxReference:
     def __init__(self, graph: AdjacencyMatrix) -> None:
         self.graph = graph
-        self.converted = NetworkxConverter().to_networkx(graph)
+        self.converted: nx.Graph[int] = NetworkxConverter().to_networkx(graph)
 
     def distances(self, source: int) -> Float64Array:
         lengths = nx.single_source_dijkstra_path_length(self.converted, source, weight="weight")

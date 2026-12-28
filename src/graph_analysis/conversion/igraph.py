@@ -39,7 +39,7 @@ class IgraphConverter:
 
     def to_igraph(self, adjacency: AdjacencyMatrix) -> IgraphGraph:
         """
-        Convert a graph to igraph.
+        Convert a graph to igraph, by node index: its labels are left out.
 
         Parameters
         ----------

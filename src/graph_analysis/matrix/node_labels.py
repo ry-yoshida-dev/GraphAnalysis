@@ -17,8 +17,8 @@ class NodeLabels[T: Hashable]:
     """
     Names of the nodes of a graph, mapped to and from the node indices ``0`` to ``N - 1``.
 
-    Graphs and algorithms work on indices only; this translates the labels of real data,
-    such as strings or IDs, at the boundary.
+    Algorithms work on indices only; this translates them to and from the labels of real data,
+    such as strings or IDs.
 
     Parameters
     ----------

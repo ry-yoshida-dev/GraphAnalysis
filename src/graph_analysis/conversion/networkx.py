@@ -1,17 +1,16 @@
 from __future__ import annotations
 
-from collections.abc import Hashable
+from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from parameter_validator import ParameterValidator
 
-from ..labels.labeled_matrix import LabeledMatrix
-from ..labels.node_labels import NodeLabels
 from ..matrix.edges.direction import EdgeDirection
 from ..matrix.matrices.adjacency import AdjacencyMatrix
 from ..matrix.matrices.weight import WeightMatrix
+from ..matrix.node_labels import NodeLabels
 
 if TYPE_CHECKING:
     import networkx
@@ -43,7 +42,7 @@ class NetworkxConverter:
         if not np.isfinite(self.default_weight):
             raise ValueError(f"default_weight must be finite, got {self.default_weight}")
 
-    def to_networkx(self, adjacency: AdjacencyMatrix) -> networkx.Graph[int]:
+    def to_networkx(self, adjacency: AdjacencyMatrix) -> networkx.Graph[Any]:
         """
         Convert a graph to NetworkX.
 
@@ -54,9 +53,10 @@ class NetworkxConverter:
 
         Returns
         -------
-        networkx.Graph[int]
+        networkx.Graph[Any]
             A ``networkx.DiGraph`` for a directed graph, otherwise a ``networkx.Graph``,
-            with every node, including isolated ones.
+            with every node, including isolated ones. The nodes are the labels of the matrix,
+            or the integers ``0`` to ``N - 1`` when it has none.
 
         Raises
         ------
@@ -65,82 +65,26 @@ class NetworkxConverter:
         """
         import networkx
 
-        converted: networkx.Graph[int] = (
-            networkx.DiGraph() if not adjacency.is_symmetric else networkx.Graph()
+        nodes: Sequence[Any] = (
+            range(adjacency.node_count) if adjacency.labels is None else adjacency.labels.labels
         )
-        converted.add_nodes_from(range(adjacency.node_count))
+        converted: networkx.Graph[Any] = (
+            networkx.Graph() if adjacency.is_symmetric else networkx.DiGraph()
+        )
+        converted.add_nodes_from(nodes)
         edges = adjacency.edges()
-        weighted_edges: list[tuple[int, int, dict[str, float]]] = [
-            (source, target, {self.weight_attribute: weight})
+        named_edges: list[tuple[Any, Any, dict[str, float]]] = [
+            (nodes[source], nodes[target], {self.weight_attribute: weight})
             for source, target, weight in zip(
                 edges.sources.tolist(), edges.targets.tolist(), edges.weights.tolist(), strict=True
             )
         ]
-        converted.add_edges_from(weighted_edges)
+        converted.add_edges_from(named_edges)
         return converted
 
-    def from_networkx(self, converted: networkx.Graph[int]) -> WeightMatrix:
+    def from_networkx[T: Hashable](self, converted: networkx.Graph[T]) -> WeightMatrix:
         """
-        Convert a NetworkX graph whose nodes are the integers ``0`` to ``N - 1``.
-
-        Parameters
-        ----------
-        converted : networkx.Graph[int]
-            Graph to convert. Edges without ``weight_attribute`` weigh ``default_weight``.
-
-        Returns
-        -------
-        WeightMatrix
-            The graph.
-
-        Raises
-        ------
-        ValueError
-            If the nodes are not the integers ``0`` to ``N - 1``.
-        """
-        node_count = converted.number_of_nodes()
-        if set(converted.nodes) != set(range(node_count)):
-            raise ValueError("nodes must be the integers 0 to N - 1; relabel them first")
-        return self._graph(converted, NodeLabels(range(node_count)))
-
-    def to_labeled_networkx[T: Hashable](self, labeled: LabeledMatrix[T]) -> networkx.Graph[T]:
-        """
-        Convert a labeled graph to NetworkX, with the labels as nodes.
-
-        Parameters
-        ----------
-        labeled : LabeledMatrix[T]
-            Graph to convert.
-
-        Returns
-        -------
-        networkx.Graph[T]
-            A ``networkx.DiGraph`` for a directed graph, otherwise a ``networkx.Graph``,
-            with every node, including isolated ones.
-
-        Raises
-        ------
-        ModuleNotFoundError
-            If NetworkX is not installed.
-        """
-        import networkx
-
-        converted: networkx.Graph[T] = (
-            networkx.DiGraph() if not labeled.adjacency.is_symmetric else networkx.Graph()
-        )
-        converted.add_nodes_from(labeled.labels)
-        edges = labeled.adjacency.edges()
-        sources = labeled.labels.labels_of(edges.sources)
-        targets = labeled.labels.labels_of(edges.targets)
-        converted.add_edges_from(
-            (source, target, {self.weight_attribute: weight})
-            for source, target, weight in zip(sources, targets, edges.weights.tolist(), strict=True)
-        )
-        return converted
-
-    def from_labeled_networkx[T: Hashable](self, converted: networkx.Graph[T]) -> LabeledMatrix[T]:
-        """
-        Convert a NetworkX graph with any hashable nodes.
+        Convert a NetworkX graph.
 
         Parameters
         ----------
@@ -149,15 +93,13 @@ class NetworkxConverter:
 
         Returns
         -------
-        LabeledMatrix[T]
-            The graph, with NetworkX's node order as node indices and the nodes as labels.
+        WeightMatrix
+            The graph. When NetworkX's nodes are the integers ``0`` to ``N - 1`` they are the
+            nodes; otherwise they are the labels, and the nodes follow NetworkX's order.
         """
-        labels = NodeLabels(converted.nodes)
-        return LabeledMatrix(self._graph(converted, labels), labels)
-
-    def _graph[T: Hashable](
-        self, converted: networkx.Graph[T], labels: NodeLabels[T]
-    ) -> WeightMatrix:
+        node_count = converted.number_of_nodes()
+        is_indexed = set(converted.nodes) == set(range(node_count))
+        nodes = NodeLabels[Any](range(node_count) if is_indexed else converted.nodes)
         sources: list[T] = []
         targets: list[T] = []
         weights: list[float] = []
@@ -165,11 +107,11 @@ class NetworkxConverter:
             sources.append(source)
             targets.append(target)
             weights.append(float(data.get(self.weight_attribute, self.default_weight)))
-        direction = EdgeDirection.DIRECTED if converted.is_directed() else EdgeDirection.UNDIRECTED
         return WeightMatrix.from_edges(
-            labels.node_count,
-            labels.indices(sources),
-            labels.indices(targets),
+            node_count,
+            nodes.indices(sources),
+            nodes.indices(targets),
             np.asarray(weights, dtype=np.float64),
-            direction,
+            EdgeDirection.DIRECTED if converted.is_directed() else EdgeDirection.UNDIRECTED,
+            labels=None if is_indexed else nodes,
         )

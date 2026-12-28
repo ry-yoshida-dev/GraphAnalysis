@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from functools import cached_property
-from typing import Self
+from typing import Any, Self
 
 import numpy as np
 from array_type import IndexArray
@@ -14,6 +14,7 @@ from ..edges.direction import EdgeDirection
 from ..edges.edge_list import EdgeList
 from ..edges.merge_rule import EdgeMergeRule
 from ..matrix import Matrix
+from ..node_labels import NodeLabels
 from ..type_alias import SparseInput, SparseMatrix
 
 
@@ -29,18 +30,26 @@ class AdjacencyMatrix(Matrix):
     ----------
     matrix : SparseInput
         Square sparse matrix with one at every edge.
+    labels : NodeLabels[Any] | None
+        Name of each node. ``None`` leaves the nodes known by index only.
 
     Raises
     ------
     ValueError
-        If the matrix is not square or an entry is not one.
+        If the matrix is not square, an entry is not one, or there is not one label per node.
     """
 
-    def __init__(self, matrix: SparseInput) -> None:
+    def __init__(self, matrix: SparseInput, labels: NodeLabels[Any] | None = None) -> None:
         super().__init__(matrix)
         if self.shape[0] != self.shape[1]:
             raise ValueError(f"{type(self).__name__} must be square, got shape {self.shape}")
         self._check_values()
+        if labels is not None and labels.node_count != self.node_count:
+            raise ValueError(
+                f"there must be one label per node: {labels.node_count} labels for "
+                f"{self.node_count} nodes"
+            )
+        self._labels = labels
 
     @classmethod
     def from_edges(
@@ -49,6 +58,7 @@ class AdjacencyMatrix(Matrix):
         sources: ArrayLike,
         targets: ArrayLike,
         direction: EdgeDirection = EdgeDirection.DIRECTED,
+        labels: NodeLabels[Any] | None = None,
     ) -> Self:
         """
         Build the matrix from edge arrays.
@@ -63,6 +73,8 @@ class AdjacencyMatrix(Matrix):
             Node each edge ends at, with shape ``(M,)``.
         direction : EdgeDirection
             Whether the edges have a direction. Undirected edges are entered both ways.
+        labels : NodeLabels[Any] | None
+            Name of each node. ``labels.indices`` turns named sources and targets into nodes.
 
         Returns
         -------
@@ -72,12 +84,13 @@ class AdjacencyMatrix(Matrix):
         Raises
         ------
         ValueError
-            If the node count is negative, the arrays differ in shape, or a node is out of
-            range.
+            If the node count is negative, the arrays differ in shape, a node is out of range,
+            or there is not one label per node.
         """
         ones = np.ones(np.shape(sources), dtype=np.float64)
         return cls(
-            edge_matrix(node_count, sources, targets, ones, direction, EdgeMergeRule.MAXIMUM)
+            edge_matrix(node_count, sources, targets, ones, direction, EdgeMergeRule.MAXIMUM),
+            labels,
         )
 
     @property
@@ -91,6 +104,18 @@ class AdjacencyMatrix(Matrix):
             Size of the matrix.
         """
         return self.shape[0]
+
+    @property
+    def labels(self) -> NodeLabels[Any] | None:
+        """
+        Name of each node.
+
+        Returns
+        -------
+        NodeLabels[Any] | None
+            The names, or ``None`` when the nodes are known by index only.
+        """
+        return self._labels
 
     @cached_property
     def is_symmetric(self) -> bool:
@@ -177,7 +202,7 @@ class AdjacencyMatrix(Matrix):
         Self
             The transpose.
         """
-        return type(self)(self.sparse.T)
+        return type(self)(self.sparse.T, self._labels)
 
     def symmetrized(self, merge_rule: EdgeMergeRule = EdgeMergeRule.MAXIMUM) -> Self:
         """
@@ -219,7 +244,7 @@ class AdjacencyMatrix(Matrix):
         Returns
         -------
         Self
-            The matrix of the subgraph.
+            The matrix of the subgraph, with the names of the kept nodes.
 
         Raises
         ------
@@ -229,7 +254,8 @@ class AdjacencyMatrix(Matrix):
         node_array = selected_nodes(nodes, self.node_count)
         if np.unique(node_array).size != node_array.size:
             raise ValueError("nodes must be distinct")
-        return type(self)(self.sparse[node_array][:, node_array])
+        labels = None if self._labels is None else self._labels.restricted(node_array)
+        return type(self)(self.sparse[node_array][:, node_array], labels)
 
     def to_adjacency(self) -> AdjacencyMatrix:
         """
@@ -240,7 +266,7 @@ class AdjacencyMatrix(Matrix):
         AdjacencyMatrix
             One at every edge, including edges of weight zero.
         """
-        return AdjacencyMatrix(_with_ones(self.sparse))
+        return AdjacencyMatrix(_with_ones(self.sparse), self._labels)
 
     def without_self_loops(self) -> AdjacencyMatrix:
         """
@@ -256,7 +282,8 @@ class AdjacencyMatrix(Matrix):
         return AdjacencyMatrix(
             coordinate_matrix(
                 np.ones(int(is_kept.sum())), rows[is_kept], columns[is_kept], self.shape
-            )
+            ),
+            self._labels,
         )
 
     def _check_values(self) -> None:
@@ -265,7 +292,7 @@ class AdjacencyMatrix(Matrix):
 
     def _with_edges_of(self, matrix: SparseMatrix) -> Self:
         # Adding opposite edges gives entries of two, which are still one edge.
-        return type(self)(_with_ones(matrix))
+        return type(self)(_with_ones(matrix), self._labels)
 
 
 def edge_matrix(

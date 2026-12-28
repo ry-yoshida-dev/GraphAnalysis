@@ -47,7 +47,8 @@ class SpanningForestFinder:
         Returns
         -------
         WeightMatrix
-            Undirected forest on the same nodes with the original weights of its edges.
+            Undirected forest on the same nodes, with their labels and the original weights of
+            its edges.
 
         Raises
         ------
@@ -72,5 +73,10 @@ class SpanningForestFinder:
         rows, columns = tree.row.astype(np.intp), tree.col.astype(np.intp)
         tree_weights = adjacency.entries(rows, columns)
         return WeightMatrix.from_edges(
-            adjacency.node_count, rows, columns, tree_weights, EdgeDirection.UNDIRECTED
+            adjacency.node_count,
+            rows,
+            columns,
+            tree_weights,
+            EdgeDirection.UNDIRECTED,
+            labels=adjacency.labels,
         )

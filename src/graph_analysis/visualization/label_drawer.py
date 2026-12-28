@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Hashable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from array_type import Float64Array
 from matplotlib.axes import Axes
 from matplotlib.patheffects import withStroke
 from parameter_validator import ParameterValidator
 
-from ..labels.node_labels import NodeLabels
+from ..matrix.node_labels import NodeLabels
 
 LABEL_ORDER = 4.0
 # Below this share of the offset, a direction counts as neither left nor right, up nor down.
@@ -62,12 +61,12 @@ class LabelDrawer:
         if self.outline_width < 0.0:
             raise ValueError(f"outline_width must be non-negative, got {self.outline_width}")
 
-    def draw[T: Hashable](
+    def draw(
         self,
         axes: Axes,
         positions: Float64Array,
         diameters: Float64Array,
-        labels: NodeLabels[T],
+        labels: NodeLabels[Any],
     ) -> None:
         """
         Write every label.
@@ -80,7 +79,7 @@ class LabelDrawer:
             Coordinates with shape ``(N, 2)``.
         diameters : Float64Array
             Node diameters in points, with shape ``(N,)``.
-        labels : NodeLabels[T]
+        labels : NodeLabels[Any]
             Label of each node, written by ``str``.
         """
         right, up = math.cos(math.radians(self.angle)), math.sin(math.radians(self.angle))

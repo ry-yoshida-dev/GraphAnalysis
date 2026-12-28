@@ -14,14 +14,13 @@ GraphAnalysis (`graph_analysis`) analyzes graphs held as sparse matrices. There 
 | `TransitionMatrix` | `TransitionMatrix.from_adjacency(matrix)` |
 | `BiadjacencyMatrix` | `BiadjacencyMatrix.from_edges(left_count, right_count, lefts, rights, weights)`, for a bipartite graph |
 
-Nodes are the integers `0` to `N - 1`. `LabeledMatrix` builds a matrix from edges between named nodes, and its `NodeLabels` translate results back to the names.
+Nodes are the integers `0` to `N - 1`. An `AdjacencyMatrix` or `WeightMatrix` can also carry a name for each node, its `NodeLabels`, which number named edges and translate results back to the names.
 
 Each algorithm is a frozen dataclass configured by its fields, which check their values on construction. Where one algorithm has several implementations under the same settings, such as the shortest path methods, an Enum field chooses between them. Families of interchangeable algorithms with different settings, such as community detectors, eigen solvers, centralities and graph models, register each implementation under a method, and a `MethodConfig` subclass such as `CommunityDetectionConfig` builds the one a config section names with its parameters:
 
 | Package | Contents |
 |---|---|
-| [matrix/](src/graph_analysis/matrix/README.md) | The `*Matrix` classes, and how edges enter them |
-| [labels/](src/graph_analysis/labels/README.md) | Names for the nodes |
+| [matrix/](src/graph_analysis/matrix/README.md) | The `*Matrix` classes, how edges enter them, and node labels |
 | [algorithms/](src/graph_analysis/algorithms/README.md) | Shortest and K shortest paths, traversal, topological order, components, bridges and articulation points, spanning forests, maximum flow and minimum cut, labeling by alpha-expansion with Potts or custom pairwise costs, bipartite matching, community detection (Leiden, Louvain), spectra and spectral clustering |
 | [metrics/](src/graph_analysis/metrics/README.md) | Degree, PageRank, eigenvector, Katz, closeness and betweenness centrality; triangles, clustering coefficients and core numbers; modularity |
 | [generators/](src/graph_analysis/generators/README.md) | k-nearest-neighbor and radius graphs of point clouds; Erdos-Renyi, stochastic block and Barabasi-Albert models |
@@ -94,7 +93,7 @@ Name the nodes, generate graphs, and find communities:
 ```python
 import numpy as np
 
-from graph_analysis import EdgeDirection, LabeledMatrix
+from graph_analysis import EdgeDirection, NodeLabels, WeightMatrix
 from graph_analysis.algorithms import (
     LeidenCommunityDetector,
     ShortestPathFinder,
@@ -111,16 +110,22 @@ from graph_analysis.metrics import Modularity, PageRankCentrality
 origins = ["HND", "HND", "ITM", "CTS", "FUK"]
 destinations = ["ITM", "CTS", "FUK", "FUK", "HND"]
 kilometers = np.array([500.0, 820.0, 480.0, 1400.0, 880.0])
-flights = LabeledMatrix.from_edges(origins, destinations, kilometers, EdgeDirection.UNDIRECTED)
-graph, labels = flights.adjacency, flights.labels
+labels = NodeLabels.from_edges(origins, destinations)
+starts, ends = labels.indices(origins), labels.indices(destinations)
+graph = WeightMatrix.from_edges(
+    len(labels), starts, ends, kilometers, EdgeDirection.UNDIRECTED, labels=labels
+)
 start, goal = labels.index("CTS"), labels.index("ITM")
 route = ShortestPathFinder().find(graph, [start]).path(start, goal)
 print(labels.labels_of(route))  # ['CTS', 'HND', 'ITM']
 
 # PageRank reads a heavier edge as a stronger tie, so weigh routes by closeness.
-ties = LabeledMatrix.from_edges(origins, destinations, 1.0 / kilometers, EdgeDirection.UNDIRECTED)
-print(ties.labels.to_dict(PageRankCentrality().compute(ties.adjacency)))  # {'HND': 0.300..., ...}
-print(ties.restricted(["HND", "ITM", "FUK"]).labels.labels)  # ('HND', 'ITM', 'FUK')
+ties = WeightMatrix.from_edges(
+    len(labels), starts, ends, 1.0 / kilometers, EdgeDirection.UNDIRECTED, labels=labels
+)
+print(labels.to_dict(PageRankCentrality().compute(ties)))  # {'HND': 0.300..., ...}
+print(ties.restricted(labels.indices(["HND", "ITM", "FUK"])).labels.labels)
+# ('HND', 'ITM', 'FUK')
 
 model = StochasticBlockGraphModel.from_matrix((50, 50), ((0.3, 0.01), (0.01, 0.3)))
 planted = model.generate()
@@ -143,7 +148,7 @@ from graph_analysis.visualization import GraphVisualizer, Highlight
 
 # Continues the examples above.
 visualizer = GraphVisualizer()
-maker = visualizer.draw(graph, labels=labels, highlight=Highlight.from_path(route))
+maker = visualizer.draw(graph, highlight=Highlight.from_path(route))
 maker.finalize(save_path="route.png")
 
 sizes = PageRankCentrality().compute(planted)

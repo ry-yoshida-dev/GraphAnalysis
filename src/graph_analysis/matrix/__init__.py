@@ -11,6 +11,7 @@ from .matrices import (
     WeightMatrix,
 )
 from .matrix import Matrix
+from .node_labels import NodeLabels
 from .type_alias import SparseInput, SparseMatrix
 
 __all__ = [
@@ -21,10 +22,11 @@ __all__ = [
     "EdgeDirection",
     "EdgeList",
     "EdgeMergeRule",
-    "Matrix",
     "IncidenceMatrix",
     "LaplacianMatrix",
     "LaplacianNormalization",
+    "Matrix",
+    "NodeLabels",
     "SparseInput",
     "SparseMatrix",
     "TransitionMatrix",

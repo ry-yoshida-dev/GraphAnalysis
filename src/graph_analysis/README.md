@@ -2,14 +2,13 @@
 
 ## Overview
 
-The package root. Matrices and node labels are importable from here; algorithms, metrics and generators from their sub-packages. Families of interchangeable algorithms are chosen by method and configured by parameters through `MethodConfig`.
+The package root. Matrices and `NodeLabels` are importable from here; algorithms, metrics and generators from their sub-packages. Families of interchangeable algorithms are chosen by method and configured by parameters through `MethodConfig`.
 
 ## Components
 
 | Component | Description |
 |---|---|
-| [matrix/](matrix/README.md) | The `*Matrix` classes: adjacency, weight, degree, Laplacian, incidence, transition and biadjacency |
-| [labels/](labels/README.md) | Names for the nodes |
+| [matrix/](matrix/README.md) | The `*Matrix` classes: adjacency, weight, degree, Laplacian, incidence, transition and biadjacency; also node labels |
 | [algorithms/](algorithms/README.md) | Algorithms that find structure: paths, traversals, connectivity, trees, flows, labelings, matchings, communities, spectra |
 | [metrics/](metrics/README.md) | Scores computed over a graph: centrality, local structure, modularity |
 | [generators/](generators/README.md) | Neighbor graphs of point clouds and random graph models |

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from typing import Self, override
+from typing import Any, Self, override
 
 import numpy as np
 from numpy.typing import ArrayLike
 
 from ..edges.direction import EdgeDirection
 from ..edges.merge_rule import EdgeMergeRule
+from ..node_labels import NodeLabels
 from ..type_alias import SparseMatrix
 from .adjacency import AdjacencyMatrix, edge_matrix
 
@@ -22,11 +23,14 @@ class WeightMatrix(AdjacencyMatrix):
     ----------
     matrix : SparseInput
         Square sparse matrix of edge weights.
+    labels : NodeLabels[Any] | None
+        Name of each node. ``None`` leaves the nodes known by index only.
 
     Raises
     ------
     ValueError
-        If the matrix is not square or a weight is not finite.
+        If the matrix is not square, a weight is not finite, or there is not one label per
+        node.
     """
 
     # An alternative constructor is called on the class it builds, so the weights it needs
@@ -41,6 +45,7 @@ class WeightMatrix(AdjacencyMatrix):
         weights: ArrayLike,
         direction: EdgeDirection = EdgeDirection.DIRECTED,
         merge_rule: EdgeMergeRule = EdgeMergeRule.SUM,
+        labels: NodeLabels[Any] | None = None,
     ) -> Self:
         """
         Build the matrix from edge arrays.
@@ -60,6 +65,8 @@ class WeightMatrix(AdjacencyMatrix):
             are the same edge, and are entered both ways.
         merge_rule : EdgeMergeRule
             How the weights of repeated edges combine.
+        labels : NodeLabels[Any] | None
+            Name of each node. ``labels.indices`` turns named sources and targets into nodes.
 
         Returns
         -------
@@ -70,9 +77,11 @@ class WeightMatrix(AdjacencyMatrix):
         ------
         ValueError
             If the node count is negative, the arrays differ in shape, a node is out of
-            range, or a weight is not finite.
+            range, a weight is not finite, or there is not one label per node.
         """
-        return cls(edge_matrix(node_count, sources, targets, weights, direction, merge_rule))
+        return cls(
+            edge_matrix(node_count, sources, targets, weights, direction, merge_rule), labels
+        )
 
     @classmethod
     def from_dense(cls, matrix: ArrayLike, non_edge_value: float = 0.0) -> Self:
@@ -111,4 +120,4 @@ class WeightMatrix(AdjacencyMatrix):
 
     @override
     def _with_edges_of(self, matrix: SparseMatrix) -> Self:
-        return type(self)(matrix)
+        return type(self)(matrix, self.labels)

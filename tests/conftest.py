@@ -1,3 +1,6 @@
+import platform
+import sys
+
 import numpy as np
 import pytest
 
@@ -6,6 +9,14 @@ from graph_analysis import (
     EdgeDirection,
     WeightMatrix,
 )
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    # Before NumPy 2.3.1, products of ordinary numbers falsely warn of division by zero,
+    # overflow and invalid values with Accelerate on an M4.
+    is_apple_silicon = sys.platform == "darwin" and platform.machine() == "arm64"
+    if is_apple_silicon and np.lib.NumpyVersion(np.__version__) < "2.3.1":
+        config.addinivalue_line("filterwarnings", "ignore:.* encountered in matmul:RuntimeWarning")
 
 
 def random_graph(

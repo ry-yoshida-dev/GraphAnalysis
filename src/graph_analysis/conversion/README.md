@@ -9,4 +9,4 @@ Converts matrices to and from the graph objects of other libraries. Both librari
 | Component | Description |
 |---|---|
 | [igraph.py](igraph.py) | `IgraphConverter`, to and from python-igraph |
-| [networkx.py](networkx.py) | `NetworkxConverter`, to and from NetworkX; also `LabeledMatrix`, with its labels as nodes |
+| [networkx.py](networkx.py) | `NetworkxConverter`, to and from NetworkX, with the labels of the matrix as nodes |

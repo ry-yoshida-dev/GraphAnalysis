@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Hashable
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -10,7 +9,6 @@ from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 
 from ..algorithms.node_partition import NodePartition
-from ..labels.node_labels import NodeLabels
 from ..layout import LayoutConfig, LayoutMethod
 from ..matrix.matrices.adjacency import AdjacencyMatrix
 from .edge_drawer import EdgeDrawer
@@ -56,14 +54,13 @@ class GraphVisualizer:
         ParameterValidator.require_instances(LabelDrawer, labels=self.labels)
         ParameterValidator.require_instances(GraphParameters, figure=self.figure)
 
-    def draw[T: Hashable](
+    def draw(
         self,
         adjacency: AdjacencyMatrix,
         positions: ArrayLike | None = None,
         *,
         node_colors: ArrayLike | NodePartition | None = None,
         node_sizes: ArrayLike | None = None,
-        labels: NodeLabels[T] | None = None,
         highlight: Highlight | None = None,
         maker: MatplotGraphMaker | None = None,
         index: SubplotIndex = 0,
@@ -74,7 +71,7 @@ class GraphVisualizer:
         Parameters
         ----------
         adjacency : AdjacencyMatrix
-            The graph.
+            The graph. Its labels, when it has them, are written at the nodes.
         positions : ArrayLike | None
             Coordinates of each node, with shape ``(N, 2)``, such as the points a neighbor
             graph was built from. ``None`` computes them with :attr:`layout`.
@@ -83,9 +80,6 @@ class GraphVisualizer:
             Nodes whose number is not finite are drawn in the missing color.
         node_sizes : ArrayLike | None
             A finite number for each node, which its diameter grows with.
-        labels : NodeLabels[T] | None
-            Label to write at each node. ``NodeLabels(range(adjacency.node_count))`` writes the
-            node indices.
         highlight : Highlight | None
             Nodes and edges to set apart, such as a shortest path.
         maker : MatplotGraphMaker | None
@@ -112,11 +106,6 @@ class GraphVisualizer:
             sizes = _node_values("node_sizes", node_sizes, adjacency.node_count)
             if not np.all(np.isfinite(sizes)):
                 raise ValueError("node_sizes must be finite")
-        if labels is not None and labels.node_count != adjacency.node_count:
-            raise ValueError(
-                f"there must be one label per node: {labels.node_count} labels for "
-                + f"{adjacency.node_count} nodes"
-            )
         marked = Highlight.from_nodes([]) if highlight is None else highlight
         is_node_highlighted = marked.node_mask(adjacency)
         is_edge_highlighted = marked.edge_mask(adjacency)
@@ -128,8 +117,8 @@ class GraphVisualizer:
         diameters = self.nodes.diameters(axes, adjacency.node_count, sizes)
         self.edges.draw(axes, adjacency, placed, diameters, is_edge_highlighted)
         self.nodes.draw(canvas, index, placed, diameters, colors, is_node_highlighted)
-        if labels is not None:
-            self.labels.draw(axes, placed, diameters, labels)
+        if adjacency.labels is not None:
+            self.labels.draw(axes, placed, diameters, adjacency.labels)
         axes.set_aspect("equal")
         axes.margins(MARGIN)
         axes.set_axis_off()
