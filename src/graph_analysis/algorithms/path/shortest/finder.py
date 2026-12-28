@@ -8,7 +8,7 @@ from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
-from ....graphs.graph import Graph
+from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ....node_selection import selected_nodes
 from .method import ShortestPathMethod
 from .result import ShortestPaths
@@ -53,13 +53,13 @@ class ShortestPathFinder:
                 f"a finite distance_limit needs Dijkstra's algorithm, got {self.method.name}"
             )
 
-    def find(self, graph: Graph, sources: ArrayLike | None = None) -> ShortestPaths:
+    def find(self, adjacency: AdjacencyMatrix, sources: ArrayLike | None = None) -> ShortestPaths:
         """
         Compute shortest paths.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to search.
         sources : ArrayLike | None
             Nodes the paths start from. ``None`` takes every node, giving all pairs.
@@ -77,15 +77,15 @@ class ShortestPathFinder:
         scipy.sparse.csgraph.NegativeCycleError
             If a negative cycle is reachable, so that no shortest path exists.
         """
-        source_nodes = selected_nodes(sources, graph.node_count)
-        is_negative = self.is_weighted and not graph.is_nonnegative
+        source_nodes = selected_nodes(sources, adjacency.node_count)
+        is_negative = self.is_weighted and not adjacency.is_nonnegative
         if is_negative and self.method is ShortestPathMethod.DIJKSTRA:
             raise ValueError("Dijkstra's algorithm needs non-negative weights")
         if math.isfinite(self.distance_limit):
             if is_negative:
                 raise ValueError("a distance limit needs non-negative weights")
             distances, predecessors = csgraph.dijkstra(
-                graph.weight_matrix.sparse,
+                adjacency.sparse,
                 directed=True,
                 indices=source_nodes,
                 return_predecessors=True,
@@ -96,7 +96,7 @@ class ShortestPathFinder:
             # Floyd-Warshall always solves every pair; SciPy refuses a subset of sources.
             is_all_pairs = self.method is ShortestPathMethod.FLOYD_WARSHALL
             distances, predecessors = csgraph.shortest_path(
-                graph.weight_matrix.sparse,
+                adjacency.sparse,
                 method=self.method.scipy_code,
                 directed=True,
                 return_predecessors=True,
@@ -108,9 +108,9 @@ class ShortestPathFinder:
         return ShortestPaths(
             sources=source_nodes,
             distances=np.asarray(distances, dtype=np.float64).reshape(
-                source_nodes.size, graph.node_count
+                source_nodes.size, adjacency.node_count
             ),
             predecessors=np.asarray(predecessors, dtype=np.intp).reshape(
-                source_nodes.size, graph.node_count
+                source_nodes.size, adjacency.node_count
             ),
         )

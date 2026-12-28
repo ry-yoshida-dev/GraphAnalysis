@@ -7,7 +7,7 @@ from array_type import Float64Array, IndexArray
 from parameter_validator import ParameterValidator
 
 from .....algorithms.path.shortest.finder import ShortestPathFinder
-from .....graphs.graph import Graph
+from .....matrix.matrices.adjacency import AdjacencyMatrix
 from ...centrality import Centrality
 from ...method import CentralityMethod
 from .distance_direction import DistanceDirection
@@ -53,13 +53,13 @@ class ClosenessCentrality(Centrality, method=CentralityMethod.CLOSENESS):
         if self.batch_size < 1:
             raise ValueError(f"batch_size must be positive, got {self.batch_size}")
 
-    def compute(self, graph: Graph) -> Float64Array:
+    def compute(self, adjacency: AdjacencyMatrix) -> Float64Array:
         """
         Score every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze.
 
         Returns
@@ -68,9 +68,9 @@ class ClosenessCentrality(Centrality, method=CentralityMethod.CLOSENESS):
             Closeness of each node, with shape ``(N,)``. Zero for a node that reaches no
             other node; ``inf`` where a zero-length path joins distinct nodes.
         """
-        node_count = graph.node_count
-        is_reversed = graph.is_directed and self.direction is DistanceDirection.INCOMING
-        searched = graph.reversed() if is_reversed else graph
+        node_count = adjacency.node_count
+        is_reversed = not adjacency.is_symmetric and self.direction is DistanceDirection.INCOMING
+        searched = adjacency.transposed() if is_reversed else adjacency
         scores = np.zeros(node_count, dtype=np.float64)
         for start in range(0, node_count, self.batch_size):
             sources = np.arange(start, min(start + self.batch_size, node_count), dtype=np.intp)

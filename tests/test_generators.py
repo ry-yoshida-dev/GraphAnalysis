@@ -2,7 +2,10 @@ import numpy as np
 import pytest
 from scipy.spatial.distance import cdist
 
-from graph_analysis import EdgeDirection
+from graph_analysis import (
+    DegreeMatrix,
+    EdgeDirection,
+)
 from graph_analysis.generators import (
     BarabasiAlbertGraphModel,
     EdgeWeighter,
@@ -46,15 +49,15 @@ def test_erdos_renyi_edge_density(direction: EdgeDirection) -> None:
     pairs = 2000 * 1999 / (1 if direction.is_directed else 2)
     expected = pairs * 0.01
     assert abs(graph.edge_count - expected) < 5 * np.sqrt(expected)
-    assert graph.weight_matrix.self_loop_count == 0
-    assert graph.direction is direction
+    assert graph.self_loop_count == 0
+    assert graph.is_symmetric is not direction.is_directed
     assert model.generate().edge_count == graph.edge_count
 
 
 def test_stochastic_block_model_densities() -> None:
     model = StochasticBlockGraphModel.from_matrix((300, 200), ((0.1, 0.01), (0.01, 0.2)))
     graph = model.generate()
-    dense = graph.adjacency_matrix.to_dense()
+    dense = graph.to_adjacency().to_dense()
     blocks = model.blocks.labels
     inside_first = dense[np.ix_(blocks == 0, blocks == 0)].sum() / (300 * 299)
     between = dense[np.ix_(blocks == 0, blocks == 1)].sum() / (300 * 200)
@@ -72,8 +75,8 @@ def test_stochastic_block_model_refuses_asymmetric_probabilities() -> None:
 def test_barabasi_albert_structure() -> None:
     graph = BarabasiAlbertGraphModel(1000, 3).generate()
     assert graph.edge_count == 3 * (1000 - 3)
-    assert graph.weight_matrix.self_loop_count == 0
-    degrees = graph.degrees()
+    assert graph.self_loop_count == 0
+    degrees = DegreeMatrix.from_adjacency(graph).degrees
     assert degrees.min() >= 3
     assert degrees.max() > 30
 
@@ -94,17 +97,17 @@ def test_k_nearest_neighbor_graph_matches_brute_force(relation: NeighborRelation
         NeighborRelation.MUTUAL: is_neighbor & is_neighbor.T,
     }[relation]
     graph = KNearestNeighborGraphBuilder(k, relation).build(points)
-    np.testing.assert_array_equal(graph.adjacency_matrix.to_dense() > 0, expected)
-    weights = graph.weight_matrix.to_dense()
+    np.testing.assert_array_equal(graph.to_adjacency().to_dense() > 0, expected)
+    weights = graph.to_dense()
     np.testing.assert_allclose(weights[expected], distances[expected])
-    assert graph.is_directed is (relation is NeighborRelation.DIRECTED)
+    assert graph.is_symmetric is not (relation is NeighborRelation.DIRECTED)
 
 
 def test_k_nearest_neighbor_graph_keeps_coinciding_points() -> None:
     points = np.array([[0.0, 0.0], [0.0, 0.0], [5.0, 5.0]])
     graph = KNearestNeighborGraphBuilder(1, NeighborRelation.DIRECTED).build(points)
     assert graph.edge_count == 3
-    assert graph.edge_weights([0, 1], [1, 0]).tolist() == [0.0, 0.0]
+    assert graph.entries([0, 1], [1, 0]).tolist() == [0.0, 0.0]
 
 
 @pytest.mark.parametrize("p", [1.0, 2.0, np.inf])
@@ -117,9 +120,9 @@ def test_radius_graph_matches_brute_force(p: float) -> None:
         0.2, EdgeWeighter(EdgeWeighting.GAUSSIAN, bandwidth=0.1), MinkowskiDistance(p)
     )
     graph = builder.build(points)
-    np.testing.assert_array_equal(graph.adjacency_matrix.to_dense() > 0, expected)
+    np.testing.assert_array_equal(graph.to_adjacency().to_dense() > 0, expected)
     np.testing.assert_allclose(
-        graph.weight_matrix.to_dense()[expected],
+        graph.to_dense()[expected],
         np.exp(-(distances[expected] ** 2) / (2 * 0.1**2)),
     )
 

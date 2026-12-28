@@ -1,7 +1,10 @@
 import numpy as np
 import pytest
 
-from graph_analysis import EdgeDirection, Graph
+from graph_analysis import (
+    AdjacencyMatrix,
+    EdgeDirection,
+)
 from graph_analysis.metrics import ClusteringCoefficient, CoreNumber, TriangleCount
 
 from .conftest import random_graph
@@ -33,7 +36,7 @@ def test_core_numbers_match_networkx(seed: int) -> None:
 
 
 def test_structure_refuses_directed_graphs() -> None:
-    graph = Graph.from_edges(3, [0, 1], [1, 2])
+    graph = AdjacencyMatrix.from_edges(3, [0, 1], [1, 2])
     with pytest.raises(ValueError, match="undirected"):
         TriangleCount().compute(graph)
     with pytest.raises(ValueError, match="undirected"):
@@ -41,7 +44,7 @@ def test_structure_refuses_directed_graphs() -> None:
 
 
 def test_structure_on_empty_graph() -> None:
-    graph = Graph.from_edges(0, [], [], direction=EdgeDirection.UNDIRECTED)
+    graph = AdjacencyMatrix.from_edges(0, [], [], direction=EdgeDirection.UNDIRECTED)
     assert TriangleCount().compute(graph).shape == (0,)
     assert CoreNumber().compute(graph).shape == (0,)
     assert ClusteringCoefficient().average(graph) == 0.0
@@ -50,7 +53,7 @@ def test_structure_on_empty_graph() -> None:
 def test_triangles_of_a_star_are_fast_and_zero() -> None:
     node_count = 200_000
     hub = np.zeros(node_count - 1, dtype=np.intp)
-    star = Graph.from_edges(
+    star = AdjacencyMatrix.from_edges(
         node_count, hub, np.arange(1, node_count), direction=EdgeDirection.UNDIRECTED
     )
     assert TriangleCount().total(star) == 0
@@ -59,7 +62,7 @@ def test_triangles_of_a_star_are_fast_and_zero() -> None:
 def test_triangles_of_a_complete_graph() -> None:
     nodes = np.arange(30)
     sources, targets = np.triu_indices(30, 1)
-    complete = Graph.from_edges(30, sources, targets, direction=EdgeDirection.UNDIRECTED)
+    complete = AdjacencyMatrix.from_edges(30, sources, targets, direction=EdgeDirection.UNDIRECTED)
     np.testing.assert_array_equal(TriangleCount().compute(complete), np.full(30, 29 * 28 // 2))
     assert nodes.size == 30
 
@@ -75,7 +78,7 @@ def test_core_numbers_with_any_batch_size_match_networkx(batch: int) -> None:
 def test_core_numbers_of_a_long_path_are_fast() -> None:
     size = 200_000
     nodes = np.arange(size - 1)
-    path = Graph.from_edges(size, nodes, nodes + 1, direction=EdgeDirection.UNDIRECTED)
+    path = AdjacencyMatrix.from_edges(size, nodes, nodes + 1, direction=EdgeDirection.UNDIRECTED)
     np.testing.assert_array_equal(CoreNumber().compute(path), np.ones(size))
     with pytest.raises(ValueError, match="minimum_batch_size"):
         CoreNumber(minimum_batch_size=0)

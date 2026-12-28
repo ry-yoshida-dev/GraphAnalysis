@@ -4,7 +4,11 @@ import numpy as np
 import pytest
 from scipy.sparse.csgraph import NegativeCycleError
 
-from graph_analysis import EdgeDirection, Graph
+from graph_analysis import (
+    AdjacencyMatrix,
+    EdgeDirection,
+    WeightMatrix,
+)
 from graph_analysis.algorithms import (
     KShortestPathFinder,
     NearestSourceFinder,
@@ -27,34 +31,34 @@ def test_methods_match_networkx(method: ShortestPathMethod, direction: EdgeDirec
         for target in np.flatnonzero(np.isfinite(expected)).tolist():
             path = result.path(source, target)
             assert path[0] == source and path[-1] == target
-            length = float(graph.edge_weights(path[:-1], path[1:]).sum())
+            length = float(graph.entries(path[:-1], path[1:]).sum())
             assert math.isclose(length, expected[target], abs_tol=1e-12)
 
 
 def test_zero_weight_edges_are_paths() -> None:
-    graph = Graph.from_edges(3, [0, 1], [1, 2], [0.0, 0.0])
+    graph = WeightMatrix.from_edges(3, [0, 1], [1, 2], [0.0, 0.0])
     np.testing.assert_array_equal(ShortestPathFinder().find(graph, 0).distances, [[0, 0, 0]])
 
 
 def test_unweighted_counts_edges() -> None:
-    graph = Graph.from_edges(3, [0, 0, 1], [2, 1, 2], [10.0, 1.0, 1.0])
+    graph = WeightMatrix.from_edges(3, [0, 0, 1], [2, 1, 2], [10.0, 1.0, 1.0])
     result = ShortestPathFinder(is_weighted=False).find(graph, 0)
     np.testing.assert_array_equal(result.distances, [[0, 1, 1]])
 
 
 def test_negative_weights() -> None:
-    graph = Graph.from_edges(3, [0, 0, 1], [1, 2, 2], [2.0, 1.0, -2.0])
+    graph = WeightMatrix.from_edges(3, [0, 0, 1], [1, 2, 2], [2.0, 1.0, -2.0])
     result = ShortestPathFinder(ShortestPathMethod.JOHNSON).find(graph, 0)
     np.testing.assert_array_equal(result.distances, [[0.0, 2.0, 0.0]])
     with pytest.raises(ValueError, match="non-negative"):
         ShortestPathFinder(ShortestPathMethod.DIJKSTRA).find(graph, 0)
-    cyclic = Graph.from_edges(2, [0, 1], [1, 0], [1.0, -2.0])
+    cyclic = WeightMatrix.from_edges(2, [0, 1], [1, 0], [1.0, -2.0])
     with pytest.raises(NegativeCycleError):
         ShortestPathFinder(ShortestPathMethod.BELLMAN_FORD).find(cyclic, 0)
 
 
 def test_distance_limit() -> None:
-    graph = Graph.from_edges(3, [0, 1], [1, 2], [1.0, 1.0])
+    graph = WeightMatrix.from_edges(3, [0, 1], [1, 2], [1.0, 1.0])
     result = ShortestPathFinder(distance_limit=1.5).find(graph, 0)
     np.testing.assert_array_equal(result.distances, [[0.0, 1.0, np.inf]])
     assert result.path(0, 2).size == 0
@@ -63,7 +67,9 @@ def test_distance_limit() -> None:
 
 
 def test_nearest_sources() -> None:
-    graph = Graph.from_edges(5, [0, 1, 2, 3], [1, 2, 3, 4], direction=EdgeDirection.UNDIRECTED)
+    graph = AdjacencyMatrix.from_edges(
+        5, [0, 1, 2, 3], [1, 2, 3, 4], direction=EdgeDirection.UNDIRECTED
+    )
     result = NearestSourceFinder().find(graph, [0, 4])
     np.testing.assert_array_equal(result.distances, [0, 1, 2, 1, 0])
     assert result.nearest_sources[1] == 0 and result.nearest_sources[3] == 4
@@ -79,13 +85,13 @@ def test_k_shortest_paths_match_networkx() -> None:
 
 
 def test_k_shortest_paths_with_negative_weights() -> None:
-    graph = Graph.from_edges(4, [0, 0, 1, 2], [1, 2, 3, 3], [1.0, 4.0, -2.0, 1.0])
+    graph = WeightMatrix.from_edges(4, [0, 0, 1, 2], [1, 2, 3, 3], [1.0, 4.0, -2.0, 1.0])
     paths = KShortestPathFinder().find(graph, 0, 3, 3)
     np.testing.assert_allclose(paths.lengths, [-1.0, 5.0])
 
 
 def test_shortest_paths_without_sources() -> None:
-    empty = ShortestPathFinder().find(Graph.from_edges(0, [], []))
+    empty = ShortestPathFinder().find(AdjacencyMatrix.from_edges(0, [], []))
     assert empty.distances.shape == (0, 0)
     graph = random_graph(10, 20, EdgeDirection.DIRECTED, seed=13)
     assert ShortestPathFinder().find(graph, []).distances.shape == (0, 10)

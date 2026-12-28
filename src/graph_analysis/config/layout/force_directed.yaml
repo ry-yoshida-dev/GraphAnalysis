@@ -1,0 +1,8 @@
+method: force_directed
+parameters:
+  is_weighted: true
+  iteration_count: 500
+  random_seed: 0
+  converter:
+    weight_attribute: weight
+    default_weight: 1.0

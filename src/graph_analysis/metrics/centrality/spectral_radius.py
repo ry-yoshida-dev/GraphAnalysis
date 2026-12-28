@@ -5,7 +5,7 @@ from array_type import IndexArray
 from scipy.sparse import csgraph, csr_array
 from scipy.sparse.linalg import eigs
 
-from ...matrices.type_alias import SparseMatrix
+from ...matrix.type_alias import SparseMatrix
 
 # ARPACK computes fewer eigenvalues than the matrix size minus one; smaller cores go dense.
 MINIMUM_ARPACK_SIZE = 3

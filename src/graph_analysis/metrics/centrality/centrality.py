@@ -5,7 +5,7 @@ from typing import ClassVar
 
 from array_type import Float64Array
 
-from ...graphs.graph import Graph
+from ...matrix.matrices.adjacency import AdjacencyMatrix
 from ...method_registry import MethodRegistry
 from .method import CentralityMethod
 
@@ -32,13 +32,13 @@ class Centrality(ABC):
         Centrality.implementations.register(method, cls)
 
     @abstractmethod
-    def compute(self, graph: Graph) -> Float64Array:
+    def compute(self, adjacency: AdjacencyMatrix) -> Float64Array:
         """
         Score every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze.
 
         Returns

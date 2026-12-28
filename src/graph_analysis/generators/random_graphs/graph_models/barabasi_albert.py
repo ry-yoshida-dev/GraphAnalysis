@@ -5,8 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 from parameter_validator import ParameterValidator
 
-from ....graphs.edges.direction import EdgeDirection
-from ....graphs.graph import Graph
+from ....matrix.edges.direction import EdgeDirection
+from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ..graph_model import GraphModel
 from ..method import GraphModelMethod
 
@@ -48,13 +48,13 @@ class BarabasiAlbertGraphModel(GraphModel, method=GraphModelMethod.BARABASI_ALBE
                 f"{self.node_count}"
             )
 
-    def generate(self) -> Graph:
+    def generate(self) -> AdjacencyMatrix:
         """
         Draw a graph.
 
         Returns
         -------
-        Graph
+        AdjacencyMatrix
             The graph.
         """
         rng = np.random.default_rng(self.random_seed)
@@ -82,6 +82,6 @@ class BarabasiAlbertGraphModel(GraphModel, method=GraphModelMethod.BARABASI_ALBE
             endpoints[endpoint_count : endpoint_count + count] = node
             endpoints[endpoint_count + count : endpoint_count + 2 * count] = linked
             endpoint_count += 2 * count
-        return Graph.from_edges(
+        return AdjacencyMatrix.from_edges(
             self.node_count, sources, targets, direction=EdgeDirection.UNDIRECTED
         )

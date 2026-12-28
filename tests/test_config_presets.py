@@ -8,7 +8,9 @@ from dataclass_initializer import DataclassInitializer
 from dictconfig_handler import DictConfigHandler
 from omegaconf import DictConfig, OmegaConf
 
-from graph_analysis import MethodConfig
+from graph_analysis import (
+    MethodConfig,
+)
 from graph_analysis.metrics import CentralityConfig, CentralityMethod, KatzCentrality
 
 from .presets import PRESETS

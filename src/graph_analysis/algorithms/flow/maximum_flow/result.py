@@ -5,8 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import BoolArray, IndexArray
 
-from ....graphs.edges.edge_list import EdgeList
-from ....matrices.type_alias import SparseMatrix
+from ....matrix.edges.edge_list import EdgeList
+from ....matrix.type_alias import SparseMatrix
 
 
 @dataclass(frozen=True)

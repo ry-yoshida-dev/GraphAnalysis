@@ -8,7 +8,7 @@ from parameter_validator import ParameterValidator
 from scipy.sparse import diags_array
 from scipy.sparse.linalg import lobpcg
 
-from .....matrices.type_alias import SparseMatrix
+from .....matrix.type_alias import SparseMatrix
 from ...decomposition import SpectralDecomposition
 from ...spectrum_end import SpectrumEnd
 from ..count_validation import validated_count

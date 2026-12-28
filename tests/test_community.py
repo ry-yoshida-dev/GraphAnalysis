@@ -1,12 +1,17 @@
 import numpy as np
 import pytest
 
-from graph_analysis import EdgeDirection, Graph, NodePartition
+from graph_analysis import (
+    AdjacencyMatrix,
+    EdgeDirection,
+    WeightMatrix,
+)
 from graph_analysis.algorithms import (
     CommunityDetectionConfig,
     CommunityDetectionMethod,
     LeidenCommunityDetector,
     LeidenObjective,
+    NodePartition,
 )
 from graph_analysis.generators import StochasticBlockGraphModel
 from graph_analysis.metrics import Modularity
@@ -48,7 +53,7 @@ def test_cpm_resolution_splits_more() -> None:
 
 @pytest.mark.parametrize("method", list(CommunityDetectionMethod))
 def test_detection_refuses_negative_weights(method: CommunityDetectionMethod) -> None:
-    graph = Graph.from_edges(3, [0, 1], [1, 2], [1.0, -1.0])
+    graph = WeightMatrix.from_edges(3, [0, 1], [1, 2], [1.0, -1.0])
     with pytest.raises(ValueError, match="non-negative"):
         CommunityDetectionConfig(method).build().detect(graph)
 
@@ -64,7 +69,9 @@ def test_modularity_matches_networkx(direction: EdgeDirection, resolution: float
 
 
 def test_modularity_with_self_loops(direction: EdgeDirection) -> None:
-    graph = Graph.from_edges(4, [0, 0, 1, 2, 3, 2], [0, 1, 2, 3, 3, 0], direction=direction)
+    graph = AdjacencyMatrix.from_edges(
+        4, [0, 0, 1, 2, 3, 2], [0, 1, 2, 3, 3, 0], direction=direction
+    )
     labels = [0, 0, 1, 1]
     expected = NetworkxReference(graph).modularity(labels, 1.0)
     partition = NodePartition.from_labels(labels)
@@ -78,7 +85,7 @@ def test_partition_from_labels_numbers_by_first_appearance() -> None:
 
 
 def test_modularity_without_edge_weight_is_zero(direction: EdgeDirection) -> None:
-    graph = Graph.from_edges(3, [0, 1], [1, 2], [0.0, 0.0], direction)
+    graph = WeightMatrix.from_edges(3, [0, 1], [1, 2], [0.0, 0.0], direction)
     assert Modularity().compute(graph, NodePartition.from_labels([0, 0, 1])) == 0.0
 
 

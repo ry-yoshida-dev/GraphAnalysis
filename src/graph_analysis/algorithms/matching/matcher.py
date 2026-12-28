@@ -7,9 +7,9 @@ from array_type import IndexArray
 from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph, csr_array
 
-from ...graphs.bipartite import BipartiteGraph
-from ...matrices.coordinates import coordinate_matrix
-from ...matrices.type_alias import SparseMatrix
+from ...matrix.coordinates import coordinate_matrix
+from ...matrix.matrices.biadjacency import BiadjacencyMatrix
+from ...matrix.type_alias import SparseMatrix
 from .objective import BipartiteMatchingObjective
 from .result import BipartiteMatching
 
@@ -37,13 +37,13 @@ class BipartiteMatcher:
     def __post_init__(self) -> None:
         ParameterValidator.require_instances(BipartiteMatchingObjective, objective=self.objective)
 
-    def match(self, graph: BipartiteGraph) -> BipartiteMatching:
+    def match(self, biadjacency: BiadjacencyMatrix) -> BipartiteMatching:
         """
         Compute a matching.
 
         Parameters
         ----------
-        graph : BipartiteGraph
+        biadjacency : BiadjacencyMatrix
             Graph to match.
 
         Returns
@@ -56,7 +56,7 @@ class BipartiteMatcher:
         ValueError
             If a full matching is asked for and none exists.
         """
-        matrix = graph.biadjacency_matrix.sparse
+        matrix = biadjacency.sparse
         left_matches: IndexArray
         right_matches: IndexArray
         match self.objective:
@@ -65,7 +65,7 @@ class BipartiteMatcher:
                 left_matches = csgraph.maximum_bipartite_matching(
                     matrix, perm_type="column"
                 ).astype(np.intp)
-                right_matches = _inverse(left_matches, graph.right_count)
+                right_matches = _inverse(left_matches, biadjacency.right_count)
             case BipartiteMatchingObjective.MINIMUM_WEIGHT_FULL:
                 left_matches, right_matches = _full_matching(matrix, is_maximized=False)
             case BipartiteMatchingObjective.MAXIMUM_WEIGHT_FULL:
@@ -73,7 +73,7 @@ class BipartiteMatcher:
             case BipartiteMatchingObjective.MAXIMUM_WEIGHT:
                 left_matches, right_matches = _maximum_weight_matching(matrix)
         lefts = np.flatnonzero(left_matches >= 0)
-        weights = graph.biadjacency_matrix.entries(lefts, left_matches[lefts])
+        weights = biadjacency.entries(lefts, left_matches[lefts])
         return BipartiteMatching(left_matches, right_matches, float(weights.sum()))
 
 

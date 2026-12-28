@@ -5,8 +5,9 @@ from dataclasses import dataclass
 from array_type import Float64Array
 from parameter_validator import ParameterValidator
 
-from ....graphs.graph import Graph
-from ....matrices.degree_direction import DegreeDirection
+from ....matrix.degree_direction import DegreeDirection
+from ....matrix.matrices.adjacency import AdjacencyMatrix
+from ....matrix.matrices.degree import DegreeMatrix
 from ..centrality import Centrality
 from ..method import CentralityMethod
 
@@ -37,13 +38,13 @@ class DegreeCentrality(Centrality, method=CentralityMethod.DEGREE):
             is_weighted=self.is_weighted, is_normalized=self.is_normalized
         )
 
-    def compute(self, graph: Graph) -> Float64Array:
+    def compute(self, adjacency: AdjacencyMatrix) -> Float64Array:
         """
         Score every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze.
 
         Returns
@@ -51,7 +52,7 @@ class DegreeCentrality(Centrality, method=CentralityMethod.DEGREE):
         Float64Array
             Degree centrality of each node, with shape ``(N,)``.
         """
-        degrees = graph.degrees(self.direction, self.is_weighted)
-        if self.is_normalized and graph.node_count > 1:
-            return degrees / (graph.node_count - 1)
+        degrees = DegreeMatrix.from_adjacency(adjacency, self.direction, self.is_weighted).degrees
+        if self.is_normalized and adjacency.node_count > 1:
+            return degrees / (adjacency.node_count - 1)
         return degrees

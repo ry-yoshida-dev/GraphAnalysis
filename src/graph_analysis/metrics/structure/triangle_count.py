@@ -6,8 +6,8 @@ import numpy as np
 from array_type import Float64Array, IndexArray
 from parameter_validator import ParameterValidator
 
-from ...graphs.graph import Graph
-from ...matrices.coordinates import coordinate_matrix, row_columns, stored_coordinates
+from ...matrix.coordinates import coordinate_matrix, row_columns, stored_coordinates
+from ...matrix.matrices.adjacency import AdjacencyMatrix
 
 
 @dataclass(frozen=True)
@@ -36,13 +36,13 @@ class TriangleCount:
                 f"max_block_wedge_count must be positive, got {self.max_block_wedge_count}"
             )
 
-    def compute(self, graph: Graph) -> IndexArray:
+    def compute(self, adjacency: AdjacencyMatrix) -> IndexArray:
         """
         Count the triangles at every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph.
 
         Returns
@@ -55,16 +55,14 @@ class TriangleCount:
         ValueError
             If the graph is directed.
         """
-        if graph.is_directed:
-            raise ValueError(
-                "triangles are counted here in undirected graphs; call to_undirected()"
-            )
-        node_count = graph.node_count
-        adjacency = graph.adjacency_matrix.without_self_loops().sparse
-        degrees = np.diff(adjacency.indptr)
+        if not adjacency.is_symmetric:
+            raise ValueError("triangles are counted here in undirected graphs; call symmetrized()")
+        node_count = adjacency.node_count
+        neighbors = adjacency.to_adjacency().without_self_loops().sparse
+        degrees = np.diff(neighbors.indptr)
         rank = np.empty(node_count, dtype=np.int64)
         rank[np.lexsort((np.arange(node_count), degrees))] = np.arange(node_count)
-        rows, columns = stored_coordinates(adjacency)
+        rows, columns = stored_coordinates(neighbors)
         is_upward = rank[rows] < rank[columns]
         ones = np.ones(int(is_upward.sum()))
         shape = (node_count, node_count)
@@ -95,13 +93,13 @@ class TriangleCount:
                 counts += np.bincount(corner[is_closed], minlength=node_count)
         return counts.astype(np.intp)
 
-    def total(self, graph: Graph) -> int:
+    def total(self, adjacency: AdjacencyMatrix) -> int:
         """
         Count the triangles of the whole graph.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph.
 
         Returns
@@ -114,7 +112,7 @@ class TriangleCount:
         ValueError
             If the graph is directed.
         """
-        return int(self.compute(graph).sum()) // 3
+        return int(self.compute(adjacency).sum()) // 3
 
 
 def _block_bounds(wedge_counts: Float64Array, budget: int) -> list[int]:

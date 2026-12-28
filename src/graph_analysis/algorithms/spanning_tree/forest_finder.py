@@ -6,9 +6,10 @@ import numpy as np
 from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
-from ...graphs.edges.direction import EdgeDirection
-from ...graphs.graph import Graph
-from ...matrices.coordinates import coordinate_matrix
+from ...matrix.coordinates import coordinate_matrix
+from ...matrix.edges.direction import EdgeDirection
+from ...matrix.matrices.adjacency import AdjacencyMatrix
+from ...matrix.matrices.weight import WeightMatrix
 from .objective import SpanningTreeObjective
 
 
@@ -34,18 +35,18 @@ class SpanningForestFinder:
     def __post_init__(self) -> None:
         ParameterValidator.require_instances(SpanningTreeObjective, objective=self.objective)
 
-    def find(self, graph: Graph) -> Graph:
+    def find(self, adjacency: AdjacencyMatrix) -> WeightMatrix:
         """
         Find the spanning forest.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph. Self-loops never belong to a tree.
 
         Returns
         -------
-        Graph
+        WeightMatrix
             Undirected forest on the same nodes with the original weights of its edges.
 
         Raises
@@ -54,22 +55,22 @@ class SpanningForestFinder:
             If the graph is directed: its optimal spanning structure is an arborescence,
             which this does not compute.
         """
-        if graph.is_directed:
+        if not adjacency.is_symmetric:
             raise ValueError(
-                "spanning trees are defined here for undirected graphs; call to_undirected()"
+                "spanning trees are defined here for undirected graphs; call symmetrized()"
             )
-        edges = graph.edges()
+        edges = adjacency.edges()
         is_loop = edges.sources == edges.targets
         sources, targets = edges.sources[~is_loop], edges.targets[~is_loop]
         weights = edges.weights[~is_loop]
         ordered = weights if self.objective is SpanningTreeObjective.MINIMUM else -weights
         _, ranks = np.unique(ordered, return_inverse=True)
         ranked = coordinate_matrix(
-            ranks + 1.0, sources, targets, (graph.node_count, graph.node_count)
+            ranks + 1.0, sources, targets, (adjacency.node_count, adjacency.node_count)
         )
         tree = csgraph.minimum_spanning_tree(ranked).tocoo()
         rows, columns = tree.row.astype(np.intp), tree.col.astype(np.intp)
-        tree_weights = graph.edge_weights(rows, columns)
-        return Graph.from_edges(
-            graph.node_count, rows, columns, tree_weights, EdgeDirection.UNDIRECTED
+        tree_weights = adjacency.entries(rows, columns)
+        return WeightMatrix.from_edges(
+            adjacency.node_count, rows, columns, tree_weights, EdgeDirection.UNDIRECTED
         )

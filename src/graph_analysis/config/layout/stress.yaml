@@ -1,0 +1,8 @@
+method: stress
+parameters:
+  is_weighted: false
+  max_iterations: 300
+  tolerance: 0.0001
+  random_seed: 0
+  packer:
+    gap: 1.0

@@ -27,6 +27,7 @@ from graph_analysis.algorithms import (
     TerminalCutSolver,
     TopologicalSorter,
 )
+from graph_analysis.conversion import IgraphConverter, NetworkxConverter
 from graph_analysis.generators import (
     BarabasiAlbertGraphModel,
     ErdosRenyiGraphModel,
@@ -36,7 +37,15 @@ from graph_analysis.generators import (
     RadiusNeighborGraphBuilder,
     StochasticBlockGraphModel,
 )
-from graph_analysis.interoperability import IgraphConverter, NetworkxConverter
+from graph_analysis.layout import (
+    BipartiteLayout,
+    CircularLayout,
+    ForceDirectedLayout,
+    LayeredLayout,
+    LayoutConfig,
+    SpectralLayout,
+    StressLayout,
+)
 from graph_analysis.metrics import (
     BetweennessCentrality,
     BetweennessSolverConfig,
@@ -52,6 +61,7 @@ from graph_analysis.metrics import (
     PageRankCentrality,
     TriangleCount,
 )
+from graph_analysis.visualization import GraphVisualizer
 
 # Preset path below config/, without ".yaml" -> (type the preset builds, settings it equals).
 # A MethodConfig preset equals the implementation it builds. Fields without a default hold
@@ -107,6 +117,13 @@ PRESETS: dict[str, tuple[type[object], object]] = {
         GraphModelConfig,
         BarabasiAlbertGraphModel(100, 2),
     ),
-    "interoperability/igraph": (IgraphConverter, IgraphConverter()),
-    "interoperability/networkx": (NetworkxConverter, NetworkxConverter()),
+    "conversion/igraph": (IgraphConverter, IgraphConverter()),
+    "conversion/networkx": (NetworkxConverter, NetworkxConverter()),
+    "layout/stress": (LayoutConfig, StressLayout()),
+    "layout/force_directed": (LayoutConfig, ForceDirectedLayout()),
+    "layout/spectral": (LayoutConfig, SpectralLayout()),
+    "layout/circular": (LayoutConfig, CircularLayout()),
+    "layout/layered": (LayoutConfig, LayeredLayout()),
+    "layout/bipartite": (LayoutConfig, BipartiteLayout()),
+    "visualization/visualizer": (GraphVisualizer, GraphVisualizer()),
 }

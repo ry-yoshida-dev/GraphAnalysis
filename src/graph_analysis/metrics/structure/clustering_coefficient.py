@@ -6,7 +6,7 @@ import numpy as np
 from array_type import Float64Array
 from parameter_validator import ParameterValidator
 
-from ...graphs.graph import Graph
+from ...matrix.matrices.adjacency import AdjacencyMatrix
 from .triangle_count import TriangleCount
 
 
@@ -29,13 +29,13 @@ class ClusteringCoefficient:
     def __post_init__(self) -> None:
         ParameterValidator.require_instances(TriangleCount, triangle_count=self.triangle_count)
 
-    def compute(self, graph: Graph) -> Float64Array:
+    def compute(self, adjacency: AdjacencyMatrix) -> Float64Array:
         """
         Local clustering coefficient of every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph.
 
         Returns
@@ -48,17 +48,17 @@ class ClusteringCoefficient:
         ValueError
             If the graph is directed.
         """
-        triangles = self.triangle_count.compute(graph).astype(np.float64)
-        pairs = _neighbor_pairs(graph)
+        triangles = self.triangle_count.compute(adjacency).astype(np.float64)
+        pairs = _neighbor_pairs(adjacency)
         return np.divide(triangles, pairs, out=np.zeros_like(triangles), where=pairs > 0.0)
 
-    def average(self, graph: Graph) -> float:
+    def average(self, adjacency: AdjacencyMatrix) -> float:
         """
         Mean local coefficient, nodes below degree two included as zeros.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph.
 
         Returns
@@ -71,16 +71,16 @@ class ClusteringCoefficient:
         ValueError
             If the graph is directed.
         """
-        coefficients = self.compute(graph)
+        coefficients = self.compute(adjacency)
         return float(coefficients.mean()) if coefficients.size > 0 else 0.0
 
-    def transitivity(self, graph: Graph) -> float:
+    def transitivity(self, adjacency: AdjacencyMatrix) -> float:
         """
         Global coefficient: three times the triangles over the connected triples.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph.
 
         Returns
@@ -93,12 +93,12 @@ class ClusteringCoefficient:
         ValueError
             If the graph is directed.
         """
-        triangles = float(self.triangle_count.compute(graph).sum())
-        pairs = float(_neighbor_pairs(graph).sum())
+        triangles = float(self.triangle_count.compute(adjacency).sum())
+        pairs = float(_neighbor_pairs(adjacency).sum())
         return triangles / pairs if pairs > 0.0 else 0.0
 
 
-def _neighbor_pairs(graph: Graph) -> Float64Array:
+def _neighbor_pairs(adjacency: AdjacencyMatrix) -> Float64Array:
     # Called after the triangle count, which refuses directed graphs.
-    degrees = np.diff(graph.adjacency_matrix.without_self_loops().sparse.indptr)
+    degrees = np.diff(adjacency.to_adjacency().without_self_loops().sparse.indptr)
     return np.asarray(degrees * (degrees - 1) / 2.0, dtype=np.float64)

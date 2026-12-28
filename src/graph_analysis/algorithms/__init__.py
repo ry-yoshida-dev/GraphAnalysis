@@ -32,6 +32,7 @@ from .matching import (
     BipartiteMatching,
     BipartiteMatchingObjective,
 )
+from .node_partition import NodePartition
 from .path import (
     KShortestPathFinder,
     NearestSourceFinder,
@@ -72,6 +73,7 @@ from .traversal import (
 )
 
 __all__ = [
+    "NodePartition",
     "AlphaExpansion",
     "ArpackEigenSolver",
     "AutomaticEigenSolver",

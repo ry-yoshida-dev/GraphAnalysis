@@ -6,8 +6,10 @@ import numpy as np
 from array_type import Float64Array
 from parameter_validator import ParameterValidator
 
-from ...graphs.graph import Graph
-from ...matrices.laplacian_normalization import LaplacianNormalization
+from ...matrix.laplacian_normalization import LaplacianNormalization
+from ...matrix.matrices.adjacency import AdjacencyMatrix
+from ...matrix.matrices.degree import DegreeMatrix
+from ...matrix.matrices.laplacian import LaplacianMatrix
 from .decomposition import SpectralDecomposition
 from .solving.config import EigenSolverConfig
 from .solving.method import EigenSolverMethod
@@ -50,14 +52,14 @@ class SpectralAnalyzer:
         ParameterValidator.require_instances(EigenSolverConfig, solver=self.solver)
 
     def laplacian_spectrum(
-        self, graph: Graph, count: int, end: SpectrumEnd = SpectrumEnd.SMALLEST
+        self, adjacency: AdjacencyMatrix, count: int, end: SpectrumEnd = SpectrumEnd.SMALLEST
     ) -> SpectralDecomposition:
         """
         Eigenpairs of the Laplacian.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph.
         count : int
             Number of eigenpairs, from one to the number of nodes.
@@ -74,15 +76,17 @@ class SpectralAnalyzer:
         ValueError
             If the graph is directed or ``count`` is out of range for the solver.
         """
-        _require_undirected(graph)
+        _require_undirected(adjacency)
         is_random_walk = self.normalization is LaplacianNormalization.RANDOM_WALK
         normalization = LaplacianNormalization.SYMMETRIC if is_random_walk else self.normalization
-        laplacian = graph.laplacian_matrix(normalization, is_weighted=self.is_weighted)
+        laplacian = LaplacianMatrix.from_adjacency(
+            adjacency, normalization, is_weighted=self.is_weighted
+        )
         lower_bound = 0.0 if laplacian.is_positive_semidefinite else None
         decomposition = self.solver.build().solve(laplacian.sparse, count, end, lower_bound)
         if not is_random_walk:
             return decomposition
-        degrees = graph.degrees(is_weighted=self.is_weighted)
+        degrees = DegreeMatrix.from_adjacency(adjacency, is_weighted=self.is_weighted).degrees
         # A node of degree zero has zero rows in both Laplacians, so its coordinate is kept.
         scale = np.divide(1.0, np.sqrt(degrees), out=np.ones_like(degrees), where=degrees > 0.0)
         vectors = decomposition.eigenvectors * scale[:, np.newaxis]
@@ -91,14 +95,14 @@ class SpectralAnalyzer:
         return SpectralDecomposition.from_unsorted(decomposition.eigenvalues, vectors)
 
     def adjacency_spectrum(
-        self, graph: Graph, count: int, end: SpectrumEnd = SpectrumEnd.LARGEST
+        self, adjacency: AdjacencyMatrix, count: int, end: SpectrumEnd = SpectrumEnd.LARGEST
     ) -> SpectralDecomposition:
         """
         Eigenpairs of the weight matrix, or of the adjacency matrix when unweighted.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph.
         count : int
             Number of eigenpairs, from one to the number of nodes.
@@ -115,11 +119,11 @@ class SpectralAnalyzer:
         ValueError
             If the graph is directed or ``count`` is out of range for the solver.
         """
-        _require_undirected(graph)
-        matrix = graph.weight_matrix.sparse if self.is_weighted else graph.adjacency_matrix.sparse
+        _require_undirected(adjacency)
+        matrix = adjacency.sparse if self.is_weighted else adjacency.to_adjacency().sparse
         return self.solver.build().solve(matrix, count, end)
 
-    def algebraic_connectivity(self, graph: Graph) -> float:
+    def algebraic_connectivity(self, adjacency: AdjacencyMatrix) -> float:
         """
         Second-smallest Laplacian eigenvalue (Fiedler).
 
@@ -128,7 +132,7 @@ class SpectralAnalyzer:
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph with at least two nodes.
 
         Returns
@@ -141,9 +145,9 @@ class SpectralAnalyzer:
         ValueError
             If the graph is directed or has fewer than two nodes.
         """
-        return float(self._fiedler_pair(graph).eigenvalues[FIEDLER_INDEX])
+        return float(self._fiedler_pair(adjacency).eigenvalues[FIEDLER_INDEX])
 
-    def fiedler_vector(self, graph: Graph) -> Float64Array:
+    def fiedler_vector(self, adjacency: AdjacencyMatrix) -> Float64Array:
         """
         Eigenvector of the second-smallest Laplacian eigenvalue.
 
@@ -152,7 +156,7 @@ class SpectralAnalyzer:
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph with at least two nodes.
 
         Returns
@@ -165,9 +169,9 @@ class SpectralAnalyzer:
         ValueError
             If the graph is directed or has fewer than two nodes.
         """
-        return self._fiedler_pair(graph).eigenvectors[:, FIEDLER_INDEX]
+        return self._fiedler_pair(adjacency).eigenvectors[:, FIEDLER_INDEX]
 
-    def embedding(self, graph: Graph, dimension: int) -> Float64Array:
+    def embedding(self, adjacency: AdjacencyMatrix, dimension: int) -> Float64Array:
         """
         Spectral embedding of the nodes (Laplacian eigenmaps).
 
@@ -177,7 +181,7 @@ class SpectralAnalyzer:
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph.
         dimension : int
             Number of coordinates per node, less than the number of nodes.
@@ -192,19 +196,21 @@ class SpectralAnalyzer:
         ValueError
             If the graph is directed or ``dimension`` is out of range.
         """
-        if not 1 <= dimension < graph.node_count:
-            raise ValueError(f"dimension must lie in [1, {graph.node_count - 1}], got {dimension}")
-        decomposition = self.laplacian_spectrum(graph, dimension + 1)
+        if not 1 <= dimension < adjacency.node_count:
+            raise ValueError(
+                f"dimension must lie in [1, {adjacency.node_count - 1}], got {dimension}"
+            )
+        decomposition = self.laplacian_spectrum(adjacency, dimension + 1)
         return decomposition.eigenvectors[:, 1:]
 
-    def _fiedler_pair(self, graph: Graph) -> SpectralDecomposition:
-        if graph.node_count < FIEDLER_INDEX + 1:
-            raise ValueError(f"the Fiedler pair needs at least 2 nodes, got {graph.node_count}")
-        return self.laplacian_spectrum(graph, FIEDLER_INDEX + 1)
+    def _fiedler_pair(self, adjacency: AdjacencyMatrix) -> SpectralDecomposition:
+        if adjacency.node_count < FIEDLER_INDEX + 1:
+            raise ValueError(f"the Fiedler pair needs at least 2 nodes, got {adjacency.node_count}")
+        return self.laplacian_spectrum(adjacency, FIEDLER_INDEX + 1)
 
 
-def _require_undirected(graph: Graph) -> None:
-    if graph.is_directed:
+def _require_undirected(adjacency: AdjacencyMatrix) -> None:
+    if not adjacency.is_symmetric:
         raise ValueError(
-            "spectral analysis needs a symmetric matrix; call to_undirected() on the graph"
+            "spectral analysis needs a symmetric matrix; call symmetrized() on the graph"
         )

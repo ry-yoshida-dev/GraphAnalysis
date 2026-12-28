@@ -5,8 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 from parameter_validator import ParameterValidator
 
-from ....graphs.edges.direction import EdgeDirection
-from ....graphs.graph import Graph
+from ....matrix.edges.direction import EdgeDirection
+from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ..graph_model import GraphModel
 from ..method import GraphModelMethod
 from ..pair_sampling import sampled_pairs_within, validated_node_count
@@ -46,13 +46,13 @@ class ErdosRenyiGraphModel(GraphModel, method=GraphModelMethod.ERDOS_RENYI):
         if not 0.0 <= self.edge_probability <= 1.0:
             raise ValueError(f"edge_probability must lie in [0, 1], got {self.edge_probability}")
 
-    def generate(self) -> Graph:
+    def generate(self) -> AdjacencyMatrix:
         """
         Draw a graph.
 
         Returns
         -------
-        Graph
+        AdjacencyMatrix
             The graph.
         """
         rng = np.random.default_rng(self.random_seed)
@@ -60,4 +60,4 @@ class ErdosRenyiGraphModel(GraphModel, method=GraphModelMethod.ERDOS_RENYI):
         rows, columns = sampled_pairs_within(
             size, self.edge_probability, self.direction.is_directed, rng
         )
-        return Graph.from_edges(size, rows, columns, direction=self.direction)
+        return AdjacencyMatrix.from_edges(size, rows, columns, direction=self.direction)

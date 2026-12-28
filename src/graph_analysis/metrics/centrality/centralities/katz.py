@@ -6,8 +6,8 @@ import numpy as np
 from array_type import Float64Array
 from parameter_validator import ParameterValidator
 
-from ....graphs.graph import Graph
-from ....matrices.type_alias import SparseMatrix
+from ....matrix.matrices.adjacency import AdjacencyMatrix
+from ....matrix.type_alias import SparseMatrix
 from ..centrality import Centrality
 from ..linear_system.solver import LinearSystemSolver
 from ..method import CentralityMethod
@@ -68,13 +68,13 @@ class KatzCentrality(Centrality, method=CentralityMethod.KATZ):
         if not self.bias > 0.0:
             raise ValueError(f"bias must be positive, got {self.bias}")
 
-    def compute(self, graph: Graph) -> Float64Array:
+    def compute(self, adjacency: AdjacencyMatrix) -> Float64Array:
         """
         Score every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze.
 
         Returns
@@ -91,7 +91,7 @@ class KatzCentrality(Centrality, method=CentralityMethod.KATZ):
             If the iterative solver does not converge, or, near ``1 / rho(W)``, the scores
             span so many orders of magnitude that float64 cannot prove convergence.
         """
-        matrix = graph.weight_matrix.sparse if self.is_weighted else graph.adjacency_matrix.sparse
+        matrix = adjacency.sparse if self.is_weighted else adjacency.to_adjacency().sparse
         operator = matrix.T.tocsr()
         is_nonnegative = bool(np.all(operator.data >= 0.0))
         is_proof_needed = False
@@ -102,7 +102,7 @@ class KatzCentrality(Centrality, method=CentralityMethod.KATZ):
                 is_proof_needed = self.attenuation * upper >= 1.0
             else:
                 self._check_radius(spectral_radius(operator))
-        offset = np.full(graph.node_count, self.bias, dtype=np.float64)
+        offset = np.full(adjacency.node_count, self.bias, dtype=np.float64)
         scores = self.solver.solve(operator, self.attenuation, offset)
         if is_proof_needed:
             self._prove_convergence(operator, scores)

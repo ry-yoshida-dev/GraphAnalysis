@@ -6,8 +6,8 @@ import numpy as np
 from array_type import Float64Array
 from parameter_validator import ParameterValidator
 
-from ......graphs.graph import Graph
-from ......interoperability import IgraphConverter
+from ......conversion import IgraphConverter
+from ......matrix.matrices.adjacency import AdjacencyMatrix
 from ..method import BetweennessSolverMethod
 from ..solver import BetweennessSolver
 
@@ -36,13 +36,13 @@ class IgraphBetweennessSolver(BetweennessSolver, method=BetweennessSolverMethod.
         if self.path_length_cutoff is not None and not self.path_length_cutoff > 0.0:
             raise ValueError(f"path_length_cutoff must be positive, got {self.path_length_cutoff}")
 
-    def solve(self, graph: Graph, is_weighted: bool) -> Float64Array:
+    def solve(self, adjacency: AdjacencyMatrix, is_weighted: bool) -> Float64Array:
         """
         Compute betweenness.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze. Weighted paths need positive weights.
         is_weighted : bool
             Whether a path's length is the sum of its edge weights, or its number of edges.
@@ -52,9 +52,9 @@ class IgraphBetweennessSolver(BetweennessSolver, method=BetweennessSolverMethod.
         Float64Array
             Unnormalized betweenness of each node, with shape ``(N,)``.
         """
-        scores = self.converter.to_igraph(graph).betweenness(
-            directed=graph.is_directed,
+        scores = self.converter.to_igraph(adjacency).betweenness(
+            directed=not adjacency.is_symmetric,
             cutoff=self.path_length_cutoff,
             weights=self.converter.weight_attribute if is_weighted else None,
         )
-        return np.asarray(scores, dtype=np.float64).reshape(graph.node_count)
+        return np.asarray(scores, dtype=np.float64).reshape(adjacency.node_count)

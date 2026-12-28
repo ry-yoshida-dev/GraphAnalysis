@@ -5,9 +5,9 @@ from dataclasses import dataclass, field
 import numpy as np
 from parameter_validator import ParameterValidator
 
-from ....graphs.graph import Graph
-from ....graphs.nodes.partition import NodePartition
-from ....interoperability import NetworkxConverter
+from ....conversion import NetworkxConverter
+from ....matrix.matrices.adjacency import AdjacencyMatrix
+from ...node_partition import NodePartition
 from ..community_detector import CommunityDetector
 from ..method import CommunityDetectionMethod
 
@@ -58,13 +58,13 @@ class LouvainCommunityDetector(CommunityDetector, method=CommunityDetectionMetho
         if self.max_level is not None and self.max_level < 1:
             raise ValueError(f"max_level must be positive, got {self.max_level}")
 
-    def detect(self, graph: Graph) -> NodePartition:
+    def detect(self, adjacency: AdjacencyMatrix) -> NodePartition:
         """
         Find communities.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze, with non-negative weights when they are used.
 
         Returns
@@ -79,9 +79,9 @@ class LouvainCommunityDetector(CommunityDetector, method=CommunityDetectionMetho
         ModuleNotFoundError
             If NetworkX is not installed.
         """
-        if self.is_weighted and not graph.is_nonnegative:
+        if self.is_weighted and not adjacency.is_nonnegative:
             raise ValueError("community detection needs non-negative weights")
-        converted = self.converter.to_networkx(graph)
+        converted = self.converter.to_networkx(adjacency)
         import networkx
 
         # The stubs leave one parameter type unknown; the call itself is fully typed.
@@ -93,7 +93,7 @@ class LouvainCommunityDetector(CommunityDetector, method=CommunityDetectionMetho
             max_level=self.max_level,
             seed=self.random_seed,
         )
-        labels = np.empty(graph.node_count, dtype=np.intp)
+        labels = np.empty(adjacency.node_count, dtype=np.intp)
         for label, members in enumerate(communities):
             labels[np.fromiter(members, dtype=np.intp)] = label
         return NodePartition.from_labels(labels)

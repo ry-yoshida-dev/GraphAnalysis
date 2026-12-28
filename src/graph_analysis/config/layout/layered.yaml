@@ -1,0 +1,9 @@
+method: layered
+parameters:
+  layer_gap: 1.0
+  node_gap: 1.0
+  max_iterations: 100
+  is_horizontal: false
+  converter:
+    weight_attribute: weight
+    default_weight: 1.0

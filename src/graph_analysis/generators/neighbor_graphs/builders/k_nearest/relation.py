@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from enum import Enum
 
-from .....graphs.edges.direction import EdgeDirection
+from .....matrix.edges.direction import EdgeDirection
 
 
 class NeighborRelation(Enum):

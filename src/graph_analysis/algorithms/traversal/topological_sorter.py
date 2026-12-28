@@ -6,10 +6,11 @@ import numpy as np
 from array_type import IndexArray
 from parameter_validator import ParameterValidator
 
-from ...graphs.graph import Graph
-from ...matrices.coordinates import row_columns
-from ...matrices.degree_direction import DegreeDirection
-from ...matrices.type_alias import SparseMatrix
+from ...matrix.coordinates import row_columns
+from ...matrix.degree_direction import DegreeDirection
+from ...matrix.matrices.adjacency import AdjacencyMatrix
+from ...matrix.matrices.degree import DegreeMatrix
+from ...matrix.type_alias import SparseMatrix
 
 
 @dataclass(frozen=True)
@@ -38,13 +39,13 @@ class TopologicalSorter:
         if self.minimum_batch_size < 1:
             raise ValueError(f"minimum_batch_size must be positive, got {self.minimum_batch_size}")
 
-    def levels(self, graph: Graph) -> IndexArray:
+    def levels(self, adjacency: AdjacencyMatrix) -> IndexArray:
         """
         Longest-path level of each node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Directed acyclic graph.
 
         Returns
@@ -57,16 +58,16 @@ class TopologicalSorter:
         Raises
         ------
         ValueError
-            If the graph is undirected or has a cycle.
+            If the graph has a cycle, as every undirected edge is one.
         """
-        if not graph.is_directed:
-            raise ValueError("a topological order needs a directed graph")
-        matrix = graph.weight_matrix.sparse
-        remaining = graph.degrees(DegreeDirection.IN).astype(np.intp)
-        levels = np.full(graph.node_count, -1, dtype=np.intp)
+        matrix = adjacency.sparse
+        remaining = DegreeMatrix.from_adjacency(adjacency, DegreeDirection.IN).degrees.astype(
+            np.intp
+        )
+        levels = np.full(adjacency.node_count, -1, dtype=np.intp)
         frontier = np.flatnonzero(remaining == 0)
         level = 0
-        unplaced_count = graph.node_count
+        unplaced_count = adjacency.node_count
         small_level_count = 0
         while frontier.size > 0:
             if frontier.size < self.minimum_batch_size:
@@ -86,13 +87,13 @@ class TopologicalSorter:
             raise ValueError("the graph has a cycle, so no topological order exists")
         return levels
 
-    def sort(self, graph: Graph) -> IndexArray:
+    def sort(self, adjacency: AdjacencyMatrix) -> IndexArray:
         """
         Order the nodes topologically.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Directed acyclic graph.
 
         Returns
@@ -104,9 +105,9 @@ class TopologicalSorter:
         Raises
         ------
         ValueError
-            If the graph is undirected or has a cycle.
+            If the graph has a cycle, as every undirected edge is one.
         """
-        return np.argsort(self.levels(graph), kind="stable")
+        return np.argsort(self.levels(adjacency), kind="stable")
 
 
 def _place_sequentially(

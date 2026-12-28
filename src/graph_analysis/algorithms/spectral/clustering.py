@@ -6,8 +6,8 @@ import numpy as np
 from array_type import IndexArray
 from parameter_validator import ParameterValidator
 
-from ...graphs.graph import Graph
-from ...matrices.laplacian_normalization import LaplacianNormalization
+from ...matrix.laplacian_normalization import LaplacianNormalization
+from ...matrix.matrices.adjacency import AdjacencyMatrix
 from .analyzer import SpectralAnalyzer
 from .assignment.cluster_assigner import ClusterAssigner
 from .assignment.config import ClusterAssignmentConfig
@@ -79,13 +79,13 @@ class SpectralClustering:
         """
         return self.assignment.build()
 
-    def fit(self, graph: Graph) -> IndexArray:
+    def fit(self, adjacency: AdjacencyMatrix) -> IndexArray:
         """
         Cluster the nodes.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph with at least ``cluster_count`` nodes.
 
         Returns
@@ -98,12 +98,12 @@ class SpectralClustering:
         ValueError
             If the graph is directed or has fewer nodes than clusters.
         """
-        if graph.node_count < self.cluster_count:
+        if adjacency.node_count < self.cluster_count:
             raise ValueError(
-                f"cannot form {self.cluster_count} clusters from {graph.node_count} nodes"
+                f"cannot form {self.cluster_count} clusters from {adjacency.node_count} nodes"
             )
         analyzer = SpectralAnalyzer(self.normalization, self.is_weighted, self.solver)
-        embedding = analyzer.laplacian_spectrum(graph, self.cluster_count).eigenvectors
+        embedding = analyzer.laplacian_spectrum(adjacency, self.cluster_count).eigenvectors
         if self.is_row_normalized:
             norms = np.linalg.norm(embedding, axis=1, keepdims=True)
             embedding = np.divide(embedding, norms, out=np.zeros_like(embedding), where=norms > 0.0)

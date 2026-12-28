@@ -6,7 +6,7 @@ import numpy as np
 from parameter_validator import ParameterValidator
 from scipy.sparse.linalg import eigsh
 
-from ......matrices.type_alias import SparseMatrix
+from ......matrix.type_alias import SparseMatrix
 from ....decomposition import SpectralDecomposition
 from ....spectrum_end import SpectrumEnd
 from ...count_validation import validated_count

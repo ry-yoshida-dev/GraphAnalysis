@@ -6,9 +6,9 @@ import numpy as np
 from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph, csr_array
 
-from ....graphs.edges.edge_list import EdgeList
-from ....graphs.graph import Graph
-from ....matrices.type_alias import SparseMatrix
+from ....matrix.edges.edge_list import EdgeList
+from ....matrix.matrices.adjacency import AdjacencyMatrix
+from ....matrix.type_alias import SparseMatrix
 from ....node_selection import selected_nodes
 from ..method import MaximumFlowMethod
 from .result import MaximumFlow
@@ -35,13 +35,13 @@ class MaximumFlowSolver:
     def __post_init__(self) -> None:
         ParameterValidator.require_instances(MaximumFlowMethod, method=self.method)
 
-    def solve(self, graph: Graph, source: int, sink: int) -> MaximumFlow:
+    def solve(self, adjacency: AdjacencyMatrix, source: int, sink: int) -> MaximumFlow:
         """
         Compute a maximum flow.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph whose edge weights are non-negative integer capacities. An undirected edge
             carries flow either way up to its capacity.
         source : int
@@ -61,10 +61,10 @@ class MaximumFlowSolver:
             fractional, or the capacities of an edge and its reverse sum beyond the 32-bit
             range.
         """
-        endpoints = selected_nodes([source, sink], graph.node_count)
+        endpoints = selected_nodes([source, sink], adjacency.node_count)
         if endpoints[0] == endpoints[1]:
             raise ValueError("source and sink must differ")
-        weights = graph.weight_matrix.sparse
+        weights = adjacency.sparse
         data = weights.data
         if data.size > 0 and (data.min() < 0.0 or np.any(data != np.round(data))):
             raise ValueError("capacities must be non-negative integers; scale real ones first")
@@ -91,7 +91,7 @@ class MaximumFlowSolver:
         reached = csgraph.breadth_first_order(
             residual, int(endpoints[0]), directed=True, return_predecessors=False
         )
-        is_source_side = np.zeros(graph.node_count, dtype=np.bool_)
+        is_source_side = np.zeros(adjacency.node_count, dtype=np.bool_)
         is_source_side[reached] = True
         positive_flow: SparseMatrix = csr_array(net_flow.multiply(net_flow > 0.0))
         positive_flow.eliminate_zeros()
@@ -99,13 +99,13 @@ class MaximumFlowSolver:
             value=int(result.flow_value),
             flow_matrix=positive_flow,
             is_source_side=is_source_side,
-            cut_edges=_cut_edges(graph, is_source_side),
+            cut_edges=_cut_edges(adjacency, is_source_side),
         )
 
 
 def _cut_edges(
-    graph: Graph, is_source_side: np.ndarray[tuple[int], np.dtype[np.bool_]]
+    adjacency: AdjacencyMatrix, is_source_side: np.ndarray[tuple[int], np.dtype[np.bool_]]
 ) -> EdgeList:
-    rows, columns = graph.weight_matrix.row_and_column_indices()
+    rows, columns = adjacency.row_and_column_indices()
     is_cut = is_source_side[rows] & ~is_source_side[columns]
-    return EdgeList(rows[is_cut], columns[is_cut], graph.weight_matrix.sparse.data[is_cut].copy())
+    return EdgeList(rows[is_cut], columns[is_cut], adjacency.sparse.data[is_cut].copy())

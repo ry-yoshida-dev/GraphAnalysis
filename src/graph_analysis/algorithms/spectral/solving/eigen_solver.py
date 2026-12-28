@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import ClassVar
 
-from ....matrices.type_alias import SparseMatrix
+from ....matrix.type_alias import SparseMatrix
 from ....method_registry import MethodRegistry
 from ..decomposition import SpectralDecomposition
 from ..spectrum_end import SpectrumEnd

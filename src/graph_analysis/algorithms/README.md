@@ -17,3 +17,4 @@ Algorithms that find structure in a graph. Each is a frozen dataclass configured
 | [labeling/](labeling/README.md) | Labelings by alpha-expansion with Potts or custom pairwise costs |
 | [matching/](matching/README.md) | Bipartite matchings by cardinality or weight |
 | [spectral/](spectral/README.md) | Laplacian and adjacency spectra, embeddings and spectral clustering |
+| [node_partition.py](node_partition.py) | `NodePartition`, nodes grouped into communities or components |

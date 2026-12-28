@@ -1,0 +1,4 @@
+method: bipartite
+parameters:
+  aspect_ratio: 1.0
+  iteration_count: 20

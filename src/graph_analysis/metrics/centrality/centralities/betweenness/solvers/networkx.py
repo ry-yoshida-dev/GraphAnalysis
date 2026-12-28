@@ -6,8 +6,8 @@ import numpy as np
 from array_type import Float64Array
 from parameter_validator import ParameterValidator
 
-from ......graphs.graph import Graph
-from ......interoperability import NetworkxConverter
+from ......conversion import NetworkxConverter
+from ......matrix.matrices.adjacency import AdjacencyMatrix
 from ..method import BetweennessSolverMethod
 from ..solver import BetweennessSolver
 
@@ -39,13 +39,13 @@ class NetworkxBetweennessSolver(BetweennessSolver, method=BetweennessSolverMetho
         if self.sample_count is not None and self.sample_count < 1:
             raise ValueError(f"sample_count must be positive, got {self.sample_count}")
 
-    def solve(self, graph: Graph, is_weighted: bool) -> Float64Array:
+    def solve(self, adjacency: AdjacencyMatrix, is_weighted: bool) -> Float64Array:
         """
         Compute betweenness.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze. Weighted paths need positive weights.
         is_weighted : bool
             Whether a path's length is the sum of its edge weights, or its number of edges.
@@ -60,12 +60,12 @@ class NetworkxBetweennessSolver(BetweennessSolver, method=BetweennessSolverMetho
         ValueError
             If ``sample_count`` exceeds the number of nodes.
         """
-        if self.sample_count is not None and self.sample_count > graph.node_count:
+        if self.sample_count is not None and self.sample_count > adjacency.node_count:
             raise ValueError(
-                f"sample_count must not exceed the {graph.node_count} nodes, got "
+                f"sample_count must not exceed the {adjacency.node_count} nodes, got "
                 f"{self.sample_count}"
             )
-        converted = self.converter.to_networkx(graph)
+        converted = self.converter.to_networkx(adjacency)
         import networkx
 
         scores = networkx.betweenness_centrality(
@@ -75,7 +75,7 @@ class NetworkxBetweennessSolver(BetweennessSolver, method=BetweennessSolverMetho
             weight=self.converter.weight_attribute if is_weighted else None,
             seed=self.random_seed,
         )
-        result = np.zeros(graph.node_count, dtype=np.float64)
+        result = np.zeros(adjacency.node_count, dtype=np.float64)
         result[np.fromiter(scores.keys(), dtype=np.intp)] = np.fromiter(
             scores.values(), dtype=np.float64
         )

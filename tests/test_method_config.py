@@ -4,7 +4,10 @@ import pytest
 from dataclass_initializer import DataclassInitializer
 from omegaconf import OmegaConf
 
-from graph_analysis import MethodConfig, MethodRegistry
+from graph_analysis import (
+    MethodConfig,
+    MethodRegistry,
+)
 from graph_analysis.algorithms import (
     ArpackEigenSolver,
     ClusterAssignmentConfig,
@@ -26,6 +29,7 @@ from graph_analysis.generators import (
     NeighborGraphConfig,
     NeighborGraphMethod,
 )
+from graph_analysis.layout import LayoutConfig, LayoutMethod
 from graph_analysis.metrics import (
     BetweennessSolverConfig,
     BetweennessSolverMethod,
@@ -51,6 +55,7 @@ FAMILIES: list[tuple[type[MethodConfig[Enum, object]], type[Enum]]] = [
     (CentralityConfig, CentralityMethod),  # type: ignore[list-item]
     (NeighborGraphConfig, NeighborGraphMethod),  # type: ignore[list-item]
     (GraphModelConfig, GraphModelMethod),  # type: ignore[list-item]
+    (LayoutConfig, LayoutMethod),  # type: ignore[list-item]
 ]
 CASES = [(config, method) for config, methods in FAMILIES for method in methods]
 

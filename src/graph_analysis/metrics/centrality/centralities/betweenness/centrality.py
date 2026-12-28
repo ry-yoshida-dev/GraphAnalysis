@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from array_type import Float64Array
 from parameter_validator import ParameterValidator
 
-from .....graphs.graph import Graph
+from .....matrix.matrices.adjacency import AdjacencyMatrix
 from ...centrality import Centrality
 from ...method import CentralityMethod
 from .config import BetweennessSolverConfig
@@ -45,13 +45,13 @@ class BetweennessCentrality(Centrality, method=CentralityMethod.BETWEENNESS):
         )
         ParameterValidator.require_instances(BetweennessSolverConfig, solver=self.solver)
 
-    def compute(self, graph: Graph) -> Float64Array:
+    def compute(self, adjacency: AdjacencyMatrix) -> Float64Array:
         """
         Score every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze.
 
         Returns
@@ -66,16 +66,12 @@ class BetweennessCentrality(Centrality, method=CentralityMethod.BETWEENNESS):
         ModuleNotFoundError
             If the solver's library is not installed.
         """
-        if (
-            self.is_weighted
-            and graph.edge_count > 0
-            and graph.weight_matrix.sparse.data.min() <= 0.0
-        ):
+        if self.is_weighted and adjacency.edge_count > 0 and adjacency.sparse.data.min() <= 0.0:
             raise ValueError("weighted betweenness needs positive weights")
-        scores = self.solver.build().solve(graph, self.is_weighted)
-        pair_count = (graph.node_count - 1) * (graph.node_count - 2)
+        scores = self.solver.build().solve(adjacency, self.is_weighted)
+        pair_count = (adjacency.node_count - 1) * (adjacency.node_count - 2)
         if not self.is_normalized or pair_count == 0:
             return scores
-        if not graph.is_directed:
+        if adjacency.is_symmetric:
             pair_count //= 2
         return scores / pair_count

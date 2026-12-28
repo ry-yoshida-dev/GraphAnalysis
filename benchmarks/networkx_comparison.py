@@ -8,7 +8,11 @@ from dataclasses import dataclass
 import networkx as nx
 import numpy as np
 
-from graph_analysis import EdgeDirection, Graph
+from graph_analysis import (
+    AdjacencyMatrix,
+    EdgeDirection,
+    WeightMatrix,
+)
 from graph_analysis.algorithms import (
     ComponentFinder,
     LeidenCommunityDetector,
@@ -16,7 +20,7 @@ from graph_analysis.algorithms import (
     SpanningForestFinder,
     SpectralAnalyzer,
 )
-from graph_analysis.interoperability import NetworkxConverter
+from graph_analysis.conversion import NetworkxConverter
 from graph_analysis.metrics import CoreNumber, PageRankCentrality, TriangleCount
 
 
@@ -64,13 +68,13 @@ def best_seconds(run: Callable[[], object], repeat_count: int) -> float:
     return min(timings)
 
 
-def tasks(graph: Graph) -> list[Task]:
+def tasks(graph: AdjacencyMatrix) -> list[Task]:
     """
     List the computations to compare on a graph.
 
     Parameters
     ----------
-    graph : Graph
+    graph : AdjacencyMatrix
         Undirected graph.
 
     Returns
@@ -79,7 +83,7 @@ def tasks(graph: Graph) -> list[Task]:
         The tasks, in table order.
     """
     converted = NetworkxConverter().to_networkx(graph)
-    largest = graph.subgraph(ComponentFinder().find(graph).largest())
+    largest = graph.restricted(ComponentFinder().find(graph).largest())
     largest_converted = NetworkxConverter().to_networkx(largest)
     return [
         Task(
@@ -142,7 +146,7 @@ def main() -> None:
     # NetworkX's core numbers refuse self-loops.
     is_kept = sources != targets
     weights = rng.uniform(1.0, 10.0, edge_count)
-    graph = Graph.from_edges(
+    graph = WeightMatrix.from_edges(
         node_count, sources[is_kept], targets[is_kept], weights[is_kept], EdgeDirection.UNDIRECTED
     )
     print(f"Undirected random graph without self-loops: {node_count} nodes, ", end="")

@@ -2,7 +2,7 @@
 
 ## Overview
 
-YAML presets holding every parameter at its default, one per usage mode, in folders that mirror the code in [algorithms/](../algorithms/README.md), [metrics/](../metrics/README.md), [generators/](../generators/README.md) and [interoperability/](../interoperability/README.md). A preset of a family of interchangeable algorithms names the method and its parameters and is built by that family's `MethodConfig` subclass, such as `CentralityConfig`; any other preset holds the fields of one settings dataclass. Fields without a default, such as a graph model's node count, hold example values. Copy a preset into an application config to change it.
+YAML presets holding every parameter at its default, one per usage mode, in folders that mirror the code in [algorithms/](../algorithms/README.md), [metrics/](../metrics/README.md), [generators/](../generators/README.md), [conversion/](../conversion/README.md), [layout/](../layout/README.md) and [visualization/](../visualization/README.md). A preset of a family of interchangeable algorithms names the method and its parameters and is built by that family's `MethodConfig` subclass, such as `CentralityConfig`; any other preset holds the fields of one settings dataclass. Fields without a default, such as a graph model's node count, hold example values. Copy a preset into an application config to change it.
 
 ## Components
 
@@ -21,10 +21,12 @@ YAML presets holding every parameter at its default, one per usage mode, in fold
 | [algorithms/traversal/](./algorithms/traversal) | `topological_sorter`, `traverser` | `GraphTraverser`, `TopologicalSorter` |
 | [generators/neighbor_graphs/](./generators/neighbor_graphs) | `k_nearest`, `radius` | `NeighborGraphConfig` |
 | [generators/random_graphs/](./generators/random_graphs) | `barabasi_albert`, `erdos_renyi`, `stochastic_block` | `GraphModelConfig` |
-| [interoperability/](./interoperability) | `igraph`, `networkx` | `IgraphConverter`, `NetworkxConverter` |
+| [conversion/](./conversion) | `igraph`, `networkx` | `IgraphConverter`, `NetworkxConverter` |
+| [layout/](./layout) | `bipartite`, `circular`, `force_directed`, `layered`, `spectral`, `stress` | `LayoutConfig` |
 | [metrics/centrality/](./metrics/centrality) | `betweenness`, `betweenness_networkx`, `closeness`, `degree`, `eigenvector`, `katz`, `page_rank` | `CentralityConfig` |
 | [metrics/community/](./metrics/community) | `modularity` | `Modularity` |
 | [metrics/structure/](./metrics/structure) | `clustering_coefficient`, `core_number`, `triangle_count` | `ClusteringCoefficient`, `CoreNumber`, `TriangleCount` |
+| [visualization/](./visualization) | `visualizer` | `GraphVisualizer`, with the `visualization` extra |
 
 ## Examples
 

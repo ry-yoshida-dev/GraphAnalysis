@@ -5,7 +5,7 @@ import math
 import numpy as np
 from scipy.sparse import csgraph
 
-from ......matrices.type_alias import SparseMatrix
+from ......matrix.type_alias import SparseMatrix
 
 
 def estimated_fill(matrix: SparseMatrix) -> int:

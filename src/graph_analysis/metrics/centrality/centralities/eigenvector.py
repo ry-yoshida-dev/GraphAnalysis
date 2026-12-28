@@ -7,8 +7,8 @@ from array_type import Float64Array
 from parameter_validator import ParameterValidator
 from scipy.sparse.linalg import eigs, eigsh
 
-from ....graphs.graph import Graph
-from ....matrices.type_alias import SparseMatrix
+from ....matrix.matrices.adjacency import AdjacencyMatrix
+from ....matrix.type_alias import SparseMatrix
 from ..centrality import Centrality
 from ..method import CentralityMethod
 from ..scaling import CentralityScaling
@@ -79,13 +79,13 @@ class EigenvectorCentrality(Centrality, method=CentralityMethod.EIGENVECTOR):
         if self.max_iterations is not None and self.max_iterations < 1:
             raise ValueError(f"max_iterations must be positive, got {self.max_iterations}")
 
-    def compute(self, graph: Graph) -> Float64Array:
+    def compute(self, adjacency: AdjacencyMatrix) -> Float64Array:
         """
         Score every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze.
 
         Returns
@@ -102,14 +102,14 @@ class EigenvectorCentrality(Centrality, method=CentralityMethod.EIGENVECTOR):
         scipy.sparse.linalg.ArpackNoConvergence
             If ARPACK does not converge within ``max_iterations``.
         """
-        if self.is_weighted and not graph.is_nonnegative:
+        if self.is_weighted and not adjacency.is_nonnegative:
             raise ValueError("eigenvector centrality needs non-negative weights")
-        matrix = graph.weight_matrix.sparse if self.is_weighted else graph.adjacency_matrix.sparse
+        matrix = adjacency.sparse if self.is_weighted else adjacency.to_adjacency().sparse
         operator = matrix.T.tocsr()
         # Without a cycle of nonzero weights the Perron eigenvalue is zero.
         if cyclic_nodes(operator).size == 0:
-            return np.zeros(graph.node_count, dtype=np.float64)
-        values, vector = self._dominant_eigenpairs(operator, graph.is_directed)
+            return np.zeros(adjacency.node_count, dtype=np.float64)
+        values, vector = self._dominant_eigenpairs(operator, not adjacency.is_symmetric)
         if values.size > 1 and values[0] - values[1] <= self.degeneracy_tolerance * abs(values[0]):
             raise ValueError(
                 "the dominant eigenvalue is repeated, so the eigenvector is not unique; this "

@@ -3,9 +3,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import ClassVar
 
-from ...graphs.graph import Graph
-from ...graphs.nodes.partition import NodePartition
+from ...matrix.matrices.adjacency import AdjacencyMatrix
 from ...method_registry import MethodRegistry
+from ..node_partition import NodePartition
 from .method import CommunityDetectionMethod
 
 
@@ -33,13 +33,13 @@ class CommunityDetector(ABC):
         CommunityDetector.implementations.register(method, cls)
 
     @abstractmethod
-    def detect(self, graph: Graph) -> NodePartition:
+    def detect(self, adjacency: AdjacencyMatrix) -> NodePartition:
         """
         Find communities.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze, with non-negative weights when they are used.
 
         Returns

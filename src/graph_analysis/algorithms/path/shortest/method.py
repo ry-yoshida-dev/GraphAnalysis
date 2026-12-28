@@ -39,18 +39,6 @@ class ShortestPathMethod(Enum):
     FLOYD_WARSHALL = "floyd_warshall"
 
     @property
-    def is_negative_weight_allowed(self) -> bool:
-        """
-        Whether the method handles negative edge weights.
-
-        Returns
-        -------
-        bool
-            ``False`` only for Dijkstra's algorithm.
-        """
-        return self is not ShortestPathMethod.DIJKSTRA
-
-    @property
     def scipy_code(self) -> Literal["auto", "D", "BF", "J", "FW"]:
         """
         Name of the method in ``scipy.sparse.csgraph.shortest_path``.

@@ -8,8 +8,9 @@ from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 from scipy.sparse import csr_array, diags_array
 
-from .....graphs.graph import Graph
-from .....matrices.type_alias import SparseMatrix
+from .....matrix.matrices.adjacency import AdjacencyMatrix
+from .....matrix.matrices.transition import TransitionMatrix
+from .....matrix.type_alias import SparseMatrix
 from ...centrality import Centrality
 from ...linear_system.solver import LinearSystemSolver
 from ...method import CentralityMethod
@@ -56,13 +57,15 @@ class PageRankCentrality(Centrality, method=CentralityMethod.PAGE_RANK):
         if not 0.0 <= self.damping < 1.0:
             raise ValueError(f"damping must lie in [0, 1), got {self.damping}")
 
-    def compute(self, graph: Graph, personalization: ArrayLike | None = None) -> Float64Array:
+    def compute(
+        self, adjacency: AdjacencyMatrix, personalization: ArrayLike | None = None
+    ) -> Float64Array:
         """
         Score every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze.
         personalization : ArrayLike | None
             Non-negative teleport weights, one per node, with a positive sum; normalized to
@@ -79,7 +82,7 @@ class PageRankCentrality(Centrality, method=CentralityMethod.PAGE_RANK):
             If the personalization is not a non-negative weight per node with a positive
             sum, or the ranks are weighted and a weight is negative.
         """
-        node_count = graph.node_count
+        node_count = adjacency.node_count
         weights = None if personalization is None else np.asarray(personalization, np.float64)
         if weights is not None:
             if weights.shape != (node_count,):
@@ -96,7 +99,7 @@ class PageRankCentrality(Centrality, method=CentralityMethod.PAGE_RANK):
         teleport = (
             np.full(node_count, 1.0 / node_count) if weights is None else weights / weights.sum()
         )
-        transition_matrix = graph.transition_matrix(self.is_weighted)
+        transition_matrix = TransitionMatrix.from_adjacency(adjacency, self.is_weighted)
         transition: SparseMatrix = transition_matrix.sparse
         is_dangling = transition_matrix.is_dangling
         if self.dangling_policy is DanglingNodePolicy.SELF_LOOP:

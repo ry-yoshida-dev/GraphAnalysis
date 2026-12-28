@@ -33,6 +33,10 @@ igraph = [
 networkx = [
     "networkx>=3.4",
 ]
+visualization = [
+    "matplotlib>=3.10",
+    "matplotlib-utilities>=0.0.2",
+]
 
 [project.urls]
 Homepage = "https://github.com/ry-yoshida-dev/GraphAnalysis"
@@ -94,7 +98,7 @@ filterwarnings = ["error"]
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false, dataclass-initializer = false, dictconfig-handler = false, parameter-validator = false}
+exclude-newer-package = {array-type = false, color = false, dataclass-initializer = false, dictconfig-handler = false, matplotlib-utilities = false, parameter-validator = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -104,6 +108,7 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 array-type = {index = "ry-yoshida-dev"}
 dataclass-initializer = {index = "ry-yoshida-dev"}
 dictconfig-handler = {index = "ry-yoshida-dev"}
+matplotlib-utilities = {index = "ry-yoshida-dev"}
 parameter-validator = {index = "ry-yoshida-dev"}
 
 [tool.ruff]

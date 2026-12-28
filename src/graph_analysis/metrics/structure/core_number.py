@@ -6,9 +6,9 @@ import numpy as np
 from array_type import BoolArray, IndexArray
 from parameter_validator import ParameterValidator
 
-from ...graphs.graph import Graph
-from ...matrices.coordinates import row_columns
-from ...matrices.type_alias import SparseMatrix
+from ...matrix.coordinates import row_columns
+from ...matrix.matrices.adjacency import AdjacencyMatrix
+from ...matrix.type_alias import SparseMatrix
 
 
 @dataclass(frozen=True)
@@ -38,13 +38,13 @@ class CoreNumber:
         if self.minimum_batch_size < 1:
             raise ValueError(f"minimum_batch_size must be positive, got {self.minimum_batch_size}")
 
-    def compute(self, graph: Graph) -> IndexArray:
+    def compute(self, adjacency: AdjacencyMatrix) -> IndexArray:
         """
         Core number of every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph.
 
         Returns
@@ -57,15 +57,15 @@ class CoreNumber:
         ValueError
             If the graph is directed.
         """
-        if graph.is_directed:
+        if not adjacency.is_symmetric:
             raise ValueError(
-                "core numbers are defined here for undirected graphs; call to_undirected()"
+                "core numbers are defined here for undirected graphs; call symmetrized()"
             )
-        adjacency = graph.adjacency_matrix.without_self_loops().sparse
-        degrees = np.diff(adjacency.indptr).astype(np.intp)
-        cores = np.zeros(graph.node_count, dtype=np.intp)
-        is_remaining = np.ones(graph.node_count, dtype=np.bool_)
-        remaining_count = graph.node_count
+        neighbors = adjacency.to_adjacency().without_self_loops().sparse
+        degrees = np.diff(neighbors.indptr).astype(np.intp)
+        cores = np.zeros(adjacency.node_count, dtype=np.intp)
+        is_remaining = np.ones(adjacency.node_count, dtype=np.bool_)
+        remaining_count = adjacency.node_count
         small_round_count = 0
         level = 0
         while np.any(is_remaining):
@@ -75,26 +75,26 @@ class CoreNumber:
                 if frontier.size < self.minimum_batch_size:
                     small_round_count += 1
                     if small_round_count * self.minimum_batch_size >= remaining_count:
-                        _peel_sequentially(adjacency, degrees, is_remaining, level, cores)
+                        _peel_sequentially(neighbors, degrees, is_remaining, level, cores)
                         return cores
                 cores[frontier] = level
                 is_remaining[frontier] = False
                 remaining_count -= frontier.size
-                neighbors = row_columns(adjacency, frontier)
+                adjacent = row_columns(neighbors, frontier)
                 touched, decrements = np.unique(
-                    neighbors[is_remaining[neighbors]], return_counts=True
+                    adjacent[is_remaining[adjacent]], return_counts=True
                 )
                 degrees[touched] -= decrements
                 frontier = touched[degrees[touched] <= level]
         return cores
 
-    def core(self, graph: Graph, k: int) -> IndexArray:
+    def core(self, adjacency: AdjacencyMatrix, k: int) -> IndexArray:
         """
         Nodes of the ``k``-core.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Undirected graph.
         k : int
             Minimum degree, non-negative.
@@ -111,11 +111,11 @@ class CoreNumber:
         """
         if k < 0:
             raise ValueError(f"k must be non-negative, got {k}")
-        return np.flatnonzero(self.compute(graph) >= k)
+        return np.flatnonzero(self.compute(adjacency) >= k)
 
 
 def _peel_sequentially(
-    adjacency: SparseMatrix,
+    neighbors: SparseMatrix,
     degrees: IndexArray,
     is_remaining: BoolArray,
     level: int,
@@ -125,8 +125,8 @@ def _peel_sequentially(
     # remaining one at least ``level``; for ``j > level`` the j-core lies among the
     # remaining nodes, so their core numbers are ``level`` or their core numbers within
     # the remaining subgraph, whichever is larger.
-    indptr: list[int] = adjacency.indptr.tolist()
-    indices: list[int] = adjacency.indices.tolist()
+    indptr: list[int] = neighbors.indptr.tolist()
+    indices: list[int] = neighbors.indices.tolist()
     remaining: list[bool] = is_remaining.tolist()
     degree: list[int] = degrees.tolist()
     nodes = np.flatnonzero(is_remaining)

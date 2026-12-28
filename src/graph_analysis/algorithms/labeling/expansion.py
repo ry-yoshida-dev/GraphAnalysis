@@ -7,7 +7,8 @@ from array_type import BoolArray, FloatArray, IndexArray
 from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 
-from ...graphs.graph import Graph
+from ...matrix.matrices.adjacency import AdjacencyMatrix
+from ...matrix.matrices.weight import WeightMatrix
 from ..flow.method import MaximumFlowMethod
 from ..flow.terminal_cut.solver import TerminalCutSolver
 from .costs import LabelCosts
@@ -58,7 +59,7 @@ class AlphaExpansion:
 
     def solve(
         self,
-        graph: Graph,
+        adjacency: AdjacencyMatrix,
         costs: LabelCosts,
         initial: ArrayLike | None = None,
         pairwise: PairwiseCost | None = None,
@@ -68,8 +69,8 @@ class AlphaExpansion:
 
         Parameters
         ----------
-        graph : Graph
-            Graph whose edges carry the pairwise terms, listed as :meth:`Graph.edges`
+        adjacency : AdjacencyMatrix
+            Graph whose edges carry the pairwise terms, listed as :meth:`AdjacencyMatrix.edges`
             lists them without self-loops; in a directed graph, the two directions of a
             pair of nodes are separate terms. Without a pairwise cost, the edge weights are
             the non-negative costs of a label change along each edge.
@@ -93,9 +94,9 @@ class AlphaExpansion:
             If the graph and the costs differ in node count, a weight is negative, or the
             initial labels are not allowed.
         """
-        if graph.node_count != costs.node_count:
+        if adjacency.node_count != costs.node_count:
             raise ValueError("the graph and the costs must have the same nodes")
-        edges = graph.edges()
+        edges = adjacency.edges()
         is_pair = np.not_equal(edges.sources, edges.targets)
         first, second = edges.sources[is_pair], edges.targets[is_pair]
         weights: FloatArray = np.asarray(edges.weights[is_pair], dtype=np.float64)
@@ -263,7 +264,7 @@ class AlphaExpansion:
         keep_costs -= lowest
         if not (np.any(switch_costs > 0.0) or np.any(keep_costs > 0.0)):
             return None
-        network = Graph.from_edges(count, i, j, np.maximum(b + c - a - d, 0.0))
+        network = WeightMatrix.from_edges(count, i, j, np.maximum(b + c - a - d, 0.0))
         # The source side keeps: it pays the sink capacity, the keeping cost.
         cut = TerminalCutSolver(self.method).solve(network, switch_costs, keep_costs)
         switched_nodes = ~cut.is_source_side

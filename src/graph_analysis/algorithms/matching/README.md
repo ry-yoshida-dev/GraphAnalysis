@@ -2,7 +2,7 @@
 
 ## Overview
 
-Optimal matchings of a `BipartiteGraph`.
+Optimal matchings of a bipartite graph, given as a `BiadjacencyMatrix`.
 
 ## Components
 

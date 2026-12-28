@@ -7,7 +7,8 @@ from array_type import FloatArray
 from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 
-from ....graphs.graph import Graph
+from ....matrix.matrices.adjacency import AdjacencyMatrix
+from ....matrix.matrices.weight import WeightMatrix
 from ..maximum_flow.solver import MaximumFlowSolver
 from ..method import MaximumFlowMethod
 from .result import TerminalCut
@@ -41,14 +42,14 @@ class TerminalCutSolver:
         ParameterValidator.require_instances(MaximumFlowMethod, method=self.method)
 
     def solve(
-        self, graph: Graph, source_capacities: ArrayLike, sink_capacities: ArrayLike
+        self, adjacency: AdjacencyMatrix, source_capacities: ArrayLike, sink_capacities: ArrayLike
     ) -> TerminalCut:
         """
         Compute a minimum cut.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph whose edge weights are non-negative real capacities. An undirected edge
             carries flow either way up to its capacity.
         source_capacities : ArrayLike
@@ -67,12 +68,12 @@ class TerminalCutSolver:
             If a capacity is negative or not finite, a terminal array has the wrong
             shape, or the terminal capacities are all zero.
         """
-        count = graph.node_count
+        count = adjacency.node_count
         sources: FloatArray = np.asarray(source_capacities, dtype=np.float64)
         sinks: FloatArray = np.asarray(sink_capacities, dtype=np.float64)
         if sources.shape != (count,) or sinks.shape != (count,):
             raise ValueError(f"terminal capacities must have shape ({count},)")
-        weights = graph.weight_matrix.sparse.data
+        weights = adjacency.sparse.data
         terminals = np.concatenate([sources, sinks])
         if not (np.all(np.isfinite(terminals)) and np.all(np.isfinite(weights))):
             raise ValueError("capacities must be finite")
@@ -81,7 +82,7 @@ class TerminalCutSolver:
         total = max(float(np.sum(sources)), float(np.sum(sinks)))
         if not total > 0.0:
             raise ValueError("the terminals need positive capacity")
-        rows, columns = graph.weight_matrix.row_and_column_indices()
+        rows, columns = adjacency.row_and_column_indices()
         source, sink = count, count + 1
         nodes = np.arange(count, dtype=np.intp)
         scale = FLOW_LIMIT / total
@@ -90,7 +91,7 @@ class TerminalCutSolver:
         all_rows = np.concatenate([rows, np.full(count, source), nodes])
         all_columns = np.concatenate([columns, nodes, np.full(count, sink)])
         is_used = np.logical_and(capacities > 0.0, all_rows != all_columns)
-        network = Graph.from_edges(
+        network = WeightMatrix.from_edges(
             count + 2, all_rows[is_used], all_columns[is_used], capacities[is_used]
         )
         flow = MaximumFlowSolver(self.method).solve(network, source, sink)

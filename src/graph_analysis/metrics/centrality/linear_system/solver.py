@@ -8,7 +8,7 @@ from parameter_validator import ParameterValidator
 from scipy.sparse import eye_array
 from scipy.sparse.linalg import gmres, spsolve
 
-from ....matrices.type_alias import SparseMatrix
+from ....matrix.type_alias import SparseMatrix
 from .method import LinearSystemMethod
 
 

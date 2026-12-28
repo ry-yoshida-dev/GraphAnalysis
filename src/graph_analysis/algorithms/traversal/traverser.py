@@ -6,7 +6,7 @@ import numpy as np
 from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
-from ...graphs.graph import Graph
+from ...matrix.matrices.adjacency import AdjacencyMatrix
 from ...node_selection import selected_nodes
 from .order import TraversalOrder
 from .result import Traversal
@@ -28,13 +28,13 @@ class GraphTraverser:
     def __post_init__(self) -> None:
         ParameterValidator.require_instances(TraversalOrder, order=self.order)
 
-    def traverse(self, graph: Graph, start: int) -> Traversal:
+    def traverse(self, adjacency: AdjacencyMatrix, start: int) -> Traversal:
         """
         Traverse the graph from a start node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to traverse. Directed edges are followed forward only.
         start : int
             Node to start from.
@@ -49,15 +49,15 @@ class GraphTraverser:
         ValueError
             If ``start`` is out of range.
         """
-        start_node = int(selected_nodes(start, graph.node_count)[0])
+        start_node = int(selected_nodes(start, adjacency.node_count)[0])
         match self.order:
             case TraversalOrder.BREADTH_FIRST:
                 order, predecessors = csgraph.breadth_first_order(
-                    graph.weight_matrix.sparse, start_node, directed=True
+                    adjacency.sparse, start_node, directed=True
                 )
             case TraversalOrder.DEPTH_FIRST:
                 order, predecessors = csgraph.depth_first_order(
-                    graph.weight_matrix.sparse, start_node, directed=True
+                    adjacency.sparse, start_node, directed=True
                 )
         return Traversal(
             start=start_node,

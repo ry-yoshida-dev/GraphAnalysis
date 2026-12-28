@@ -6,7 +6,7 @@ import numpy as np
 from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
-from ....graphs.graph import Graph
+from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ....node_selection import selected_nodes
 from ..predecessor import predecessor_path
 from .result import RankedPaths
@@ -31,13 +31,15 @@ class KShortestPathFinder:
     def __post_init__(self) -> None:
         ParameterValidator.require_booleans(is_weighted=self.is_weighted)
 
-    def find(self, graph: Graph, source: int, target: int, path_count: int) -> RankedPaths:
+    def find(
+        self, adjacency: AdjacencyMatrix, source: int, target: int, path_count: int
+    ) -> RankedPaths:
         """
         Find the shortest loopless paths from ``source`` to ``target``.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to search.
         source : int
             Node the paths start at.
@@ -56,11 +58,11 @@ class KShortestPathFinder:
         ValueError
             If a node is out of range or ``path_count`` is not positive.
         """
-        endpoints = selected_nodes([source, target], graph.node_count)
+        endpoints = selected_nodes([source, target], adjacency.node_count)
         if path_count < 1:
             raise ValueError(f"path_count must be positive, got {path_count}")
         lengths, predecessors = csgraph.yen(
-            graph.weight_matrix.sparse,
+            adjacency.sparse,
             int(endpoints[0]),
             int(endpoints[1]),
             path_count,

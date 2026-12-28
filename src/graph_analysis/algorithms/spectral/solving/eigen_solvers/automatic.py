@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from .....matrices.type_alias import SparseMatrix
+from .....matrix.type_alias import SparseMatrix
 from ...decomposition import SpectralDecomposition
 from ...spectrum_end import SpectrumEnd
 from ..eigen_solver import EigenSolver

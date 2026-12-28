@@ -26,15 +26,3 @@ class EigenSolverMethod(Enum):
     DENSE = "dense"
     ARPACK = "arpack"
     LOBPCG = "lobpcg"
-
-    @property
-    def is_iterative(self) -> bool:
-        """
-        Whether the method converges iteratively to a tolerance.
-
-        Returns
-        -------
-        bool
-            ``True`` for ``ARPACK`` and ``LOBPCG``; ``AUTO`` may choose either kind.
-        """
-        return self in (EigenSolverMethod.ARPACK, EigenSolverMethod.LOBPCG)

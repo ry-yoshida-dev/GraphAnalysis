@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-import random
 from dataclasses import dataclass, field
 
 from parameter_validator import ParameterValidator
 
-from .....graphs.graph import Graph
-from .....graphs.nodes.partition import NodePartition
-from .....interoperability import IgraphConverter
-from .....interoperability.igraph.module import import_igraph
+from .....conversion import IgraphConverter
+from .....igraph_api import seeded_igraph
+from .....matrix.matrices.adjacency import AdjacencyMatrix
+from ....node_partition import NodePartition
 from ...community_detector import CommunityDetector
 from ...method import CommunityDetectionMethod
 from .objective import LeidenObjective
@@ -46,11 +45,8 @@ class LeidenCommunityDetector(CommunityDetector, method=CommunityDetectionMethod
 
     Notes
     -----
-    igraph keeps one process-wide random number generator and offers no way to read it.
-    A seeded run installs its own generator and afterwards restores igraph's default, the
-    ``random`` module, so a generator installed earlier with
-    ``igraph.set_random_number_generator`` is replaced, and seeded runs must not overlap
-    across threads.
+    A seeded run replaces igraph's process-wide random number generator while it lasts and
+    leaves igraph's default one behind, so seeded runs must not overlap across threads.
     """
 
     objective: LeidenObjective = LeidenObjective.MODULARITY
@@ -75,13 +71,13 @@ class LeidenCommunityDetector(CommunityDetector, method=CommunityDetectionMethod
         if self.iteration_count is not None and self.iteration_count < 1:
             raise ValueError(f"iteration_count must be positive, got {self.iteration_count}")
 
-    def detect(self, graph: Graph) -> NodePartition:
+    def detect(self, adjacency: AdjacencyMatrix) -> NodePartition:
         """
         Find communities.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze, with non-negative weights when they are used.
 
         Returns
@@ -96,13 +92,10 @@ class LeidenCommunityDetector(CommunityDetector, method=CommunityDetectionMethod
         ModuleNotFoundError
             If python-igraph is not installed.
         """
-        if self.is_weighted and not graph.is_nonnegative:
+        if self.is_weighted and not adjacency.is_nonnegative:
             raise ValueError("community detection needs non-negative weights")
-        igraph = import_igraph()
-        converted = self.converter.to_igraph(graph)
-        if self.random_seed is not None:
-            igraph.set_random_number_generator(random.Random(self.random_seed))
-        try:
+        converted = self.converter.to_igraph(adjacency)
+        with seeded_igraph(self.random_seed):
             clustering = converted.community_leiden(
                 objective_function=self.objective.value,
                 weights=self.converter.weight_attribute if self.is_weighted else None,
@@ -110,8 +103,4 @@ class LeidenCommunityDetector(CommunityDetector, method=CommunityDetectionMethod
                 beta=self.beta,
                 n_iterations=-1 if self.iteration_count is None else self.iteration_count,
             )
-        finally:
-            if self.random_seed is not None:
-                # igraph draws from the random module unless told otherwise.
-                igraph.set_random_number_generator(random)
         return NodePartition.from_labels(clustering.membership)

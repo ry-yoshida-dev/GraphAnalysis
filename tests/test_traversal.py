@@ -1,7 +1,10 @@
 import numpy as np
 import pytest
 
-from graph_analysis import EdgeDirection, Graph
+from graph_analysis import (
+    AdjacencyMatrix,
+    EdgeDirection,
+)
 from graph_analysis.algorithms import (
     BiconnectivityFinder,
     BiconnectivityMethod,
@@ -17,7 +20,7 @@ from .networkx_reference import NetworkxReference
 
 
 def test_breadth_and_depth_first() -> None:
-    graph = Graph.from_edges(6, [0, 0, 1, 2, 3], [1, 2, 3, 3, 4])
+    graph = AdjacencyMatrix.from_edges(6, [0, 0, 1, 2, 3], [1, 2, 3, 3, 4])
     breadth = GraphTraverser(TraversalOrder.BREADTH_FIRST).traverse(graph, 0)
     np.testing.assert_array_equal(breadth.order, [0, 1, 2, 3, 4])
     np.testing.assert_array_equal(breadth.path(4), [0, 1, 3, 4])
@@ -31,7 +34,7 @@ def test_topological_order_respects_every_edge() -> None:
     sources = rng.integers(0, 200, 800)
     targets = rng.integers(0, 200, 800)
     forward = sources < targets
-    graph = Graph.from_edges(200, sources[forward], targets[forward])
+    graph = AdjacencyMatrix.from_edges(200, sources[forward], targets[forward])
     order = TopologicalSorter().sort(graph)
     position = np.empty(200, dtype=np.intp)
     position[order] = np.arange(200)
@@ -48,31 +51,35 @@ def test_topological_levels_with_any_batch_size(batch: int) -> None:
     targets = rng.integers(0, 300, 900)
     forward = sources < targets
     permutation = rng.permutation(300)
-    graph = Graph.from_edges(300, permutation[sources[forward]], permutation[targets[forward]])
+    graph = AdjacencyMatrix.from_edges(
+        300, permutation[sources[forward]], permutation[targets[forward]]
+    )
     levels = TopologicalSorter(minimum_batch_size=batch).levels(graph)
     np.testing.assert_array_equal(levels, NetworkxReference(graph).topological_levels())
     with pytest.raises(ValueError, match="cycle"):
         TopologicalSorter(minimum_batch_size=batch).levels(
-            Graph.from_edges(4, [0, 1, 2, 3], [1, 2, 3, 1])
+            AdjacencyMatrix.from_edges(4, [0, 1, 2, 3], [1, 2, 3, 1])
         )
 
 
 def test_topological_levels_of_a_long_path_are_fast() -> None:
     size = 200_000
     nodes = np.arange(size - 1)
-    levels = TopologicalSorter().levels(Graph.from_edges(size, nodes, nodes + 1))
+    levels = TopologicalSorter().levels(AdjacencyMatrix.from_edges(size, nodes, nodes + 1))
     np.testing.assert_array_equal(levels, np.arange(size))
 
 
-def test_topological_sort_rejects_cycles_and_undirected() -> None:
+def test_topological_sort_rejects_cycles() -> None:
     with pytest.raises(ValueError, match="cycle"):
-        TopologicalSorter().sort(Graph.from_edges(2, [0, 1], [1, 0]))
-    with pytest.raises(ValueError, match="directed"):
-        TopologicalSorter().sort(Graph.from_edges(2, [0], [1], direction=EdgeDirection.UNDIRECTED))
+        TopologicalSorter().sort(AdjacencyMatrix.from_edges(2, [0, 1], [1, 0]))
+    with pytest.raises(ValueError, match="cycle"):
+        TopologicalSorter().sort(
+            AdjacencyMatrix.from_edges(2, [0], [1], direction=EdgeDirection.UNDIRECTED)
+        )
 
 
 def test_components() -> None:
-    graph = Graph.from_edges(6, [0, 1, 2, 3], [1, 2, 0, 4])
+    graph = AdjacencyMatrix.from_edges(6, [0, 1, 2, 3], [1, 2, 0, 4])
     strong = ComponentFinder(ConnectionType.STRONG).find(graph)
     assert strong.count == 4
     assert strong.labels[0] == strong.labels[1] == strong.labels[2]
@@ -100,9 +107,9 @@ def test_bridges_and_articulation_points_match_networkx(seed: int) -> None:
 
 def test_biconnectivity_refuses_directed_graphs() -> None:
     with pytest.raises(ValueError, match="undirected"):
-        BiconnectivityFinder().find(Graph.from_edges(3, [0, 1], [1, 2]))
+        BiconnectivityFinder().find(AdjacencyMatrix.from_edges(3, [0, 1], [1, 2]))
 
 
 def test_biconnectivity_on_empty_graph() -> None:
-    graph = Graph.from_edges(0, [], [], direction=EdgeDirection.UNDIRECTED)
+    graph = AdjacencyMatrix.from_edges(0, [], [], direction=EdgeDirection.UNDIRECTED)
     assert BiconnectivityFinder().find(graph).articulation_points.shape == (0,)

@@ -8,8 +8,10 @@ import networkx as nx
 import numpy as np
 from array_type import Float64Array
 
-from graph_analysis import Graph
-from graph_analysis.interoperability import NetworkxConverter
+from graph_analysis import (
+    AdjacencyMatrix,
+)
+from graph_analysis.conversion import NetworkxConverter
 
 
 def _array(scores: Mapping[int, float], node_count: int) -> Float64Array:
@@ -17,7 +19,7 @@ def _array(scores: Mapping[int, float], node_count: int) -> Float64Array:
 
 
 class NetworkxReference:
-    def __init__(self, graph: Graph) -> None:
+    def __init__(self, graph: AdjacencyMatrix) -> None:
         self.graph = graph
         self.converted = NetworkxConverter().to_networkx(graph)
 

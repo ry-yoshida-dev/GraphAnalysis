@@ -1,7 +1,13 @@
 import numpy as np
 import pytest
 
-from graph_analysis import DegreeDirection, EdgeDirection, Graph
+from graph_analysis import (
+    AdjacencyMatrix,
+    DegreeDirection,
+    EdgeDirection,
+    TransitionMatrix,
+    WeightMatrix,
+)
 from graph_analysis.metrics import (
     BetweennessCentrality,
     BetweennessSolverConfig,
@@ -36,10 +42,10 @@ def test_page_rank_matches_networkx(method: LinearSystemMethod, direction: EdgeD
 def test_page_rank_matches_google_matrix(
     policy: DanglingNodePolicy, method: LinearSystemMethod
 ) -> None:
-    graph = Graph.from_edges(5, [0, 0, 1, 2, 3], [1, 2, 2, 0, 2], [1.0, 3.0, 1.0, 1.0, 2.0])
+    graph = WeightMatrix.from_edges(5, [0, 0, 1, 2, 3], [1, 2, 2, 0, 2], [1.0, 3.0, 1.0, 1.0, 2.0])
     personalization = np.array([0.5, 0.0, 0.2, 0.1, 0.2])
     damping = 0.85
-    transition = graph.transition_matrix().to_dense()
+    transition = TransitionMatrix.from_adjacency(graph).to_dense()
     is_dangling = transition.sum(axis=1) == 0.0
     match policy:
         case DanglingNodePolicy.PERSONALIZATION:
@@ -70,13 +76,13 @@ def test_katz_matches_networkx(direction: EdgeDirection) -> None:
 
 def test_eigenvector_matches_networkx() -> None:
     graph = random_graph(150, 600, EdgeDirection.UNDIRECTED, seed=5)
-    subgraph = graph.subgraph(NetworkxReference(graph).largest_component())
+    subgraph = graph.restricted(NetworkxReference(graph).largest_component())
     expected = NetworkxReference(subgraph).eigenvector()
     np.testing.assert_allclose(EigenvectorCentrality().compute(subgraph), expected, atol=1e-10)
 
 
 def test_directed_eigenvector_on_cycle_is_uniform() -> None:
-    cycle = Graph.from_edges(5, [0, 1, 2, 3, 4], [1, 2, 3, 4, 0])
+    cycle = AdjacencyMatrix.from_edges(5, [0, 1, 2, 3, 4], [1, 2, 3, 4, 0])
     np.testing.assert_allclose(EigenvectorCentrality().compute(cycle), np.full(5, 5**-0.5))
 
 
@@ -105,7 +111,7 @@ def test_betweenness_matches_networkx(
 
 
 def test_degree_centrality() -> None:
-    graph = Graph.from_edges(3, [0, 0], [1, 2])
+    graph = AdjacencyMatrix.from_edges(3, [0, 0], [1, 2])
     np.testing.assert_array_equal(DegreeCentrality().compute(graph), [1.0, 0.0, 0.0])
     np.testing.assert_array_equal(
         DegreeCentrality(DegreeDirection.IN, is_normalized=False).compute(graph), [0, 1, 1]
@@ -116,14 +122,14 @@ def test_katz_and_eigenvector_on_dag() -> None:
     rng = np.random.default_rng(12)
     pairs = np.sort(rng.integers(0, 200, (800, 2)), axis=1)
     pairs = pairs[pairs[:, 0] < pairs[:, 1]]
-    graph = Graph.from_edges(200, pairs[:, 0], pairs[:, 1])
+    graph = AdjacencyMatrix.from_edges(200, pairs[:, 0], pairs[:, 1])
     unchecked = KatzCentrality(is_convergence_checked=False).compute(graph)
     np.testing.assert_allclose(KatzCentrality().compute(graph), unchecked)
     np.testing.assert_array_equal(EigenvectorCentrality().compute(graph), np.zeros(200))
 
 
 def test_katz_and_eigenvector_with_zero_weights(direction: EdgeDirection) -> None:
-    graph = Graph.from_edges(5, [0, 1, 2, 3], [1, 2, 3, 1], [0.0, 0.0, 0.0, 0.0], direction)
+    graph = WeightMatrix.from_edges(5, [0, 1, 2, 3], [1, 2, 3, 1], [0.0, 0.0, 0.0, 0.0], direction)
     np.testing.assert_array_equal(EigenvectorCentrality().compute(graph), np.zeros(5))
     katz = KatzCentrality(scaling=None).compute(graph)
     np.testing.assert_allclose(katz, np.ones(5))
@@ -132,7 +138,7 @@ def test_katz_and_eigenvector_with_zero_weights(direction: EdgeDirection) -> Non
 def test_eigenvector_refuses_equally_dominant_components(direction: EdgeDirection) -> None:
     sources = [0, 1, 2, 3, 4, 5]
     targets = [1, 2, 0, 4, 5, 3]
-    graph = Graph.from_edges(6, sources, targets, direction=direction)
+    graph = AdjacencyMatrix.from_edges(6, sources, targets, direction=direction)
     with pytest.raises(ValueError, match="dominant eigenvalue is repeated"):
         EigenvectorCentrality().compute(graph)
     scores = EigenvectorCentrality(is_uniqueness_checked=False).compute(graph)
@@ -142,7 +148,7 @@ def test_eigenvector_refuses_equally_dominant_components(direction: EdgeDirectio
 def test_eigenvector_accepts_unequal_components(direction: EdgeDirection) -> None:
     sources = [0, 1, 2, 3, 4, 5, 3]
     targets = [1, 2, 0, 4, 5, 3, 5]
-    graph = Graph.from_edges(6, sources, targets, direction=direction)
+    graph = WeightMatrix.from_edges(6, sources, targets, np.ones(7), direction)
     scores = EigenvectorCentrality().compute(graph)
     np.testing.assert_allclose(scores[:3], 0.0, atol=1e-12)
     assert np.all(scores[3:] > 0.0)
@@ -154,11 +160,11 @@ def test_katz_on_a_weighted_directed_cycle() -> None:
     size = 300
     weights = rng.uniform(0.5, 2.0, size)
     nodes = np.arange(size)
-    cycle = Graph.from_edges(size, nodes, (nodes + 1) % size, weights)
+    cycle = WeightMatrix.from_edges(size, nodes, (nodes + 1) % size, weights)
     radius = float(np.exp(np.log(weights).mean()))
     attenuation = 0.9 / radius
     scores = KatzCentrality(attenuation=attenuation, scaling=None).compute(cycle)
-    operator = cycle.weight_matrix.to_dense().T
+    operator = cycle.to_dense().T
     expected = np.linalg.solve(np.eye(size) - attenuation * operator, np.ones(size))
     np.testing.assert_allclose(scores, expected, rtol=1e-8)
     with pytest.raises(ValueError, match="converge"):
@@ -166,7 +172,7 @@ def test_katz_on_a_weighted_directed_cycle() -> None:
 
 
 def test_katz_refuses_divergence_on_a_signed_graph() -> None:
-    graph = Graph.from_edges(3, [0, 1, 2], [1, 2, 0], [2.0, -2.0, 2.0])
+    graph = WeightMatrix.from_edges(3, [0, 1, 2], [1, 2, 0], [2.0, -2.0, 2.0])
     with pytest.raises(ValueError, match="converge"):
         KatzCentrality(attenuation=0.6).compute(graph)
     assert KatzCentrality(attenuation=0.4).compute(graph).shape == (3,)
@@ -175,7 +181,7 @@ def test_katz_refuses_divergence_on_a_signed_graph() -> None:
 @pytest.mark.parametrize("seed", [40, 41, 42])
 def test_perron_root_bounds_bracket_the_spectral_radius(seed: int) -> None:
     graph = random_graph(60, 150, EdgeDirection.DIRECTED, seed=seed)
-    matrix = graph.weight_matrix.sparse
+    matrix = graph.sparse
     radius = float(np.max(np.abs(np.linalg.eigvals(matrix.toarray()))))
     for count in (0, 4, 32):
         lower, upper = perron_root_bounds(matrix, count)
@@ -191,7 +197,7 @@ def test_stalled_gmres_hands_over_to_power_iteration(ratio: float) -> None:
     size = 1000
     weights = rng.uniform(0.5, 2.0, size)
     nodes = np.arange(size)
-    matrix = Graph.from_edges(size, nodes, (nodes + 1) % size, weights).weight_matrix.sparse
+    matrix = WeightMatrix.from_edges(size, nodes, (nodes + 1) % size, weights).sparse
     factor = ratio / float(np.exp(np.log(weights).mean()))
     offset = np.ones(size)
     solution = LinearSystemSolver().solve(matrix, factor, offset)

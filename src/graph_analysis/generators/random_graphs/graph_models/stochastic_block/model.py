@@ -7,9 +7,9 @@ import numpy as np
 from array_type import Int64Array
 from parameter_validator import ParameterValidator
 
-from .....graphs.edges.direction import EdgeDirection
-from .....graphs.graph import Graph
-from .....graphs.nodes.partition import NodePartition
+from .....algorithms.node_partition import NodePartition
+from .....matrix.edges.direction import EdgeDirection
+from .....matrix.matrices.adjacency import AdjacencyMatrix
 from ...graph_model import GraphModel
 from ...method import GraphModelMethod
 from ...pair_sampling import sampled_pair_indices, sampled_pairs_within, validated_node_count
@@ -139,13 +139,13 @@ class StochasticBlockGraphModel(GraphModel, method=GraphModelMethod.STOCHASTIC_B
         labels = np.repeat(np.arange(len(self.block_sizes)), self.block_sizes)
         return NodePartition.from_labels(labels)
 
-    def generate(self) -> Graph:
+    def generate(self) -> AdjacencyMatrix:
         """
         Draw a graph.
 
         Returns
         -------
-        Graph
+        AdjacencyMatrix
             The graph.
         """
         rng = np.random.default_rng(self.random_seed)
@@ -168,4 +168,4 @@ class StochasticBlockGraphModel(GraphModel, method=GraphModelMethod.STOCHASTIC_B
         node_count = int(starts[-1])
         rows = np.concatenate(all_rows) if all_rows else np.empty(0, dtype=np.int64)
         columns = np.concatenate(all_columns) if all_columns else np.empty(0, dtype=np.int64)
-        return Graph.from_edges(node_count, rows, columns, direction=self.direction)
+        return AdjacencyMatrix.from_edges(node_count, rows, columns, direction=self.direction)

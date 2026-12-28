@@ -5,8 +5,8 @@ from dataclasses import dataclass
 import numpy as np
 from parameter_validator import ParameterValidator
 
-from ...graphs.graph import Graph
-from ...graphs.nodes.partition import NodePartition
+from ...algorithms.node_partition import NodePartition
+from ...matrix.matrices.adjacency import AdjacencyMatrix
 
 
 @dataclass(frozen=True)
@@ -38,13 +38,13 @@ class Modularity:
         if not self.resolution > 0.0:
             raise ValueError(f"resolution must be positive, got {self.resolution}")
 
-    def compute(self, graph: Graph, partition: NodePartition) -> float:
+    def compute(self, adjacency: AdjacencyMatrix, partition: NodePartition) -> float:
         """
         Score a partition.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph the partition splits.
         partition : NodePartition
             Groups of the nodes.
@@ -60,10 +60,10 @@ class Modularity:
         ValueError
             If the partition does not cover the graph's nodes, or a used weight is negative.
         """
-        partition.check_covers(graph.node_count)
-        if self.is_weighted and not graph.is_nonnegative:
+        partition.check_covers(adjacency.node_count)
+        if self.is_weighted and not adjacency.is_nonnegative:
             raise ValueError("modularity needs non-negative weights")
-        matrix = graph.weight_matrix if self.is_weighted else graph.adjacency_matrix
+        matrix = adjacency if self.is_weighted else adjacency.to_adjacency()
         rows, columns = matrix.row_and_column_indices()
         weights = matrix.sparse.data
         labels = partition.labels
@@ -72,7 +72,7 @@ class Modularity:
         inside = np.bincount(labels[rows[is_inside]], weights[is_inside], minlength=count)
         out_degrees = np.bincount(labels[rows], weights, minlength=count)
         in_degrees = np.bincount(labels[columns], weights, minlength=count)
-        if graph.is_directed:
+        if not adjacency.is_symmetric:
             total = float(weights.sum())
             if total <= 0.0:
                 return 0.0

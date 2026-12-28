@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from array_type import IndexArray
 
-from ....graphs.edges.edge_list import EdgeList
+from ....matrix.edges.edge_list import EdgeList
 
 
 @dataclass(frozen=True)

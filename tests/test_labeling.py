@@ -6,7 +6,11 @@ import numpy as np
 import pytest
 from array_type import FloatArray, IndexArray
 
-from graph_analysis import EdgeDirection, Graph
+from graph_analysis import (
+    AdjacencyMatrix,
+    EdgeDirection,
+    WeightMatrix,
+)
 from graph_analysis.algorithms import (
     AlphaExpansion,
     LabelCosts,
@@ -18,7 +22,7 @@ from graph_analysis.algorithms import (
 from .conftest import random_graph
 
 
-def potts_energy(graph: Graph, costs: np.ndarray, labels: np.ndarray) -> float:
+def potts_energy(graph: AdjacencyMatrix, costs: np.ndarray, labels: np.ndarray) -> float:
     edges = graph.edges()
     is_pair = edges.sources != edges.targets
     is_cut = labels[edges.sources[is_pair]] != labels[edges.targets[is_pair]]
@@ -40,7 +44,7 @@ class TruncatedLinearCost(PairwiseCost):
 
 
 def pairwise_energy(
-    graph: Graph, costs: np.ndarray, labels: np.ndarray, pairwise: PairwiseCost
+    graph: AdjacencyMatrix, costs: np.ndarray, labels: np.ndarray, pairwise: PairwiseCost
 ) -> float:
     edges = graph.edges()
     is_pair = edges.sources != edges.targets
@@ -51,11 +55,11 @@ def pairwise_energy(
 
 
 def cut_capacity(
-    graph: Graph, sources: np.ndarray, sinks: np.ndarray, is_source: np.ndarray
+    graph: AdjacencyMatrix, sources: np.ndarray, sinks: np.ndarray, is_source: np.ndarray
 ) -> float:
-    rows, columns = graph.weight_matrix.row_and_column_indices()
+    rows, columns = graph.row_and_column_indices()
     crossing = is_source[rows] & ~is_source[columns]
-    weights = graph.weight_matrix.sparse.data
+    weights = graph.sparse.data
     return float(np.sum(sources[~is_source]) + np.sum(sinks[is_source]) + np.sum(weights[crossing]))
 
 
@@ -78,7 +82,7 @@ def test_terminal_cut_matches_brute_force(direction: EdgeDirection) -> None:
 
 
 def test_terminal_cut_validation() -> None:
-    graph = Graph.from_edges(2, [0], [1], [1.0])
+    graph = WeightMatrix.from_edges(2, [0], [1], [1.0])
     with pytest.raises(ValueError, match="shape"):
         _ = TerminalCutSolver().solve(graph, [1.0], [1.0, 1.0])
     with pytest.raises(ValueError, match="non-negative"):
@@ -155,7 +159,7 @@ def test_alpha_expansion_denoises_a_grid() -> None:
     index = np.arange(side * side).reshape(side, side)
     sources = np.concatenate([index[:, :-1].ravel(), index[:-1].ravel()])
     targets = np.concatenate([index[:, 1:].ravel(), index[1:].ravel()])
-    graph = Graph.from_edges(
+    graph = WeightMatrix.from_edges(
         side * side, sources, targets, np.full(len(sources), 0.6), EdgeDirection.UNDIRECTED
     )
     result = AlphaExpansion().solve(graph, LabelCosts.from_dense(costs))
@@ -165,7 +169,7 @@ def test_alpha_expansion_denoises_a_grid() -> None:
 
 
 def test_nodes_without_labels_stay_unlabeled() -> None:
-    graph = Graph.from_edges(3, [0, 1], [1, 2], [5.0, 5.0], EdgeDirection.UNDIRECTED)
+    graph = WeightMatrix.from_edges(3, [0, 1], [1, 2], [5.0, 5.0], EdgeDirection.UNDIRECTED)
     costs = LabelCosts(np.array([0, 0, 2]), np.array([0, 1, 1]), np.array([0.0, 1.0, 0.0]), 3, 2)
     result = AlphaExpansion().solve(graph, costs)
     np.testing.assert_array_equal(result.labels, [0, -1, 1])

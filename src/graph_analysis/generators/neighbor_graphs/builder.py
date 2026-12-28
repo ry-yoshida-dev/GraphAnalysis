@@ -5,7 +5,7 @@ from typing import ClassVar
 
 from numpy.typing import ArrayLike
 
-from ...graphs.graph import Graph
+from ...matrix.matrices.weight import WeightMatrix
 from ...method_registry import MethodRegistry
 from .method import NeighborGraphMethod
 
@@ -34,7 +34,7 @@ class NeighborGraphBuilder(ABC):
         NeighborGraphBuilder.implementations.register(method, cls)
 
     @abstractmethod
-    def build(self, points: ArrayLike) -> Graph:
+    def build(self, points: ArrayLike) -> WeightMatrix:
         """
         Build the graph.
 
@@ -45,6 +45,6 @@ class NeighborGraphBuilder(ABC):
 
         Returns
         -------
-        Graph
+        WeightMatrix
             The graph, with node ``i`` for point ``i``.
         """

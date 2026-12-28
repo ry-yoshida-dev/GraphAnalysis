@@ -5,7 +5,7 @@ from typing import ClassVar
 
 from array_type import Float64Array
 
-from .....graphs.graph import Graph
+from .....matrix.matrices.adjacency import AdjacencyMatrix
 from .....method_registry import MethodRegistry
 from .method import BetweennessSolverMethod
 
@@ -34,13 +34,13 @@ class BetweennessSolver(ABC):
         BetweennessSolver.implementations.register(method, cls)
 
     @abstractmethod
-    def solve(self, graph: Graph, is_weighted: bool) -> Float64Array:
+    def solve(self, adjacency: AdjacencyMatrix, is_weighted: bool) -> Float64Array:
         """
         Compute betweenness.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to analyze. Weighted paths need positive weights.
         is_weighted : bool
             Whether a path's length is the sum of its edge weights, or its number of edges.

@@ -1,0 +1,46 @@
+layout:
+  method: stress
+  parameters:
+    is_weighted: false
+    max_iterations: 300
+    tolerance: 0.0001
+    random_seed: 0
+    packer:
+      gap: 1.0
+nodes:
+  color: "#4C78A8"
+  missing_color: "#D0D4DA"
+  outline_color: white
+  outline_width: 0.5
+  highlight_color: "#E4572E"
+  highlight_width: 1.8
+  diameter: null
+  maximum_size_ratio: 3.0
+  value_color_map: viridis
+  group_color_map: tab10
+  is_color_bar_shown: true
+edges:
+  color: "#7F8A99"
+  opacity: 0.7
+  width: 0.8
+  is_width_weighted: false
+  maximum_width: 4.0
+  highlight_color: "#E4572E"
+  highlight_width: 1.2
+  unhighlighted_opacity: 0.35
+  arrow_size: 8.0
+  curvature: 0.15
+labels:
+  font_size: 8.0
+  color: "#222222"
+  outline_color: white
+  outline_width: 1.5
+  angle: 45.0
+  gap: 2.5
+figure:
+  font_size: 10.0
+  font_family: default
+  w_space: 0.2
+  h_space: 0.2
+  dpi: 250
+  figsize: [5.0, 5.0]

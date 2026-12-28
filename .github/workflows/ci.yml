@@ -38,6 +38,8 @@ jobs:
           "scipy==1.15.*"
           "igraph==1.0.*"
           "networkx==3.4.*"
+          "matplotlib==3.10.*"
+          matplotlib-utilities
           pytest
           dictconfig-handler
           --editable .

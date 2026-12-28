@@ -3,7 +3,9 @@ from collections.abc import Callable
 
 import pytest
 
-from graph_analysis import EdgeDirection
+from graph_analysis import (
+    EdgeDirection,
+)
 from graph_analysis.algorithms import (
     AlphaExpansion,
     ArpackEigenSolver,
@@ -16,6 +18,7 @@ from graph_analysis.algorithms import (
     SpectralClustering,
     TopologicalSorter,
 )
+from graph_analysis.conversion import IgraphConverter
 from graph_analysis.generators import (
     EdgeWeighter,
     ErdosRenyiGraphModel,
@@ -23,7 +26,7 @@ from graph_analysis.generators import (
     NodeBlock,
     StochasticBlockGraphModel,
 )
-from graph_analysis.interoperability import IgraphConverter
+from graph_analysis.layout import BipartiteLayout, ComponentPacker, LayeredLayout, StressLayout
 from graph_analysis.metrics import (
     DegreeCentrality,
     KatzCentrality,
@@ -31,6 +34,7 @@ from graph_analysis.metrics import (
     Modularity,
     TriangleCount,
 )
+from graph_analysis.visualization import EdgeDrawer, LabelDrawer, NodeDrawer
 
 INVALID_SETTINGS: dict[str, tuple[Callable[[], object], type[Exception]]] = {
     "boolean as count": (lambda: TopologicalSorter(minimum_batch_size=True), TypeError),
@@ -61,6 +65,15 @@ INVALID_SETTINGS: dict[str, tuple[Callable[[], object], type[Exception]]] = {
     "NaN attenuation": (lambda: KatzCentrality(attenuation=math.nan), ValueError),
     "float restart length": (lambda: LinearSystemSolver(restart_length=20.0), TypeError),  # type: ignore[arg-type]
     "float cluster count": (lambda: SpectralClustering(2.0), TypeError),  # type: ignore[arg-type]
+    "NaN tolerance of stress": (lambda: StressLayout(tolerance=math.nan), ValueError),
+    "zero component gap": (lambda: ComponentPacker(gap=0.0), ValueError),
+    "zero layer gap": (lambda: LayeredLayout(layer_gap=0.0), ValueError),
+    "negative aspect ratio": (lambda: BipartiteLayout(aspect_ratio=-1.0), ValueError),
+    "opacity above one": (lambda: EdgeDrawer(opacity=1.5), ValueError),
+    "width above maximum": (lambda: EdgeDrawer(width=5.0), ValueError),
+    "zero diameter": (lambda: NodeDrawer(diameter=0.0), ValueError),
+    "string color map": (lambda: NodeDrawer(value_color_map="viridis"), TypeError),  # type: ignore[arg-type]
+    "zero font size": (lambda: LabelDrawer(font_size=0.0), ValueError),
     "string direction": (
         lambda: ErdosRenyiGraphModel(10, 0.5, direction="directed"),  # type: ignore[arg-type]
         TypeError,

@@ -7,8 +7,8 @@ from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 from scipy.spatial import KDTree
 
-from ....graphs.edges.direction import EdgeDirection
-from ....graphs.graph import Graph
+from ....matrix.edges.direction import EdgeDirection
+from ....matrix.matrices.weight import WeightMatrix
 from ..builder import NeighborGraphBuilder
 from ..edge_weights.weighter import EdgeWeighter
 from ..method import NeighborGraphMethod
@@ -48,7 +48,7 @@ class RadiusNeighborGraphBuilder(NeighborGraphBuilder, method=NeighborGraphMetho
         if not self.radius > 0.0:
             raise ValueError(f"radius must be positive, got {self.radius}")
 
-    def build(self, points: ArrayLike) -> Graph:
+    def build(self, points: ArrayLike) -> WeightMatrix:
         """
         Build the graph.
 
@@ -59,7 +59,7 @@ class RadiusNeighborGraphBuilder(NeighborGraphBuilder, method=NeighborGraphMetho
 
         Returns
         -------
-        Graph
+        WeightMatrix
             The undirected graph, with node ``i`` for point ``i``.
 
         Raises
@@ -72,6 +72,6 @@ class RadiusNeighborGraphBuilder(NeighborGraphBuilder, method=NeighborGraphMetho
         pair_array = np.asarray(pairs, dtype=np.int64).reshape(-1, 2)
         distances = self.distance.between(array[pair_array[:, 0]], array[pair_array[:, 1]])
         weights = self.weighter.weights(distances)
-        return Graph.from_edges(
+        return WeightMatrix.from_edges(
             array.shape[0], pair_array[:, 0], pair_array[:, 1], weights, EdgeDirection.UNDIRECTED
         )

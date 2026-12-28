@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from scipy.linalg import eigh
 
-from .....matrices.type_alias import SparseMatrix
+from .....matrix.type_alias import SparseMatrix
 from ...decomposition import SpectralDecomposition
 from ...spectrum_end import SpectrumEnd
 from ..count_validation import validated_count

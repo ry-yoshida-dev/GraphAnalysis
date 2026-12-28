@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ....matrices.type_alias import SparseMatrix
+from ....matrix.type_alias import SparseMatrix
 
 
 def validated_count(matrix: SparseMatrix, count: int, maximum_count: int) -> int:

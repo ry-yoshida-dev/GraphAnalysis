@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import ClassVar
 
-from ...graphs.graph import Graph
+from ...matrix.matrices.adjacency import AdjacencyMatrix
 from ...method_registry import MethodRegistry
 from .method import GraphModelMethod
 
@@ -33,12 +33,12 @@ class GraphModel(ABC):
         GraphModel.implementations.register(method, cls)
 
     @abstractmethod
-    def generate(self) -> Graph:
+    def generate(self) -> AdjacencyMatrix:
         """
         Draw a graph.
 
         Returns
         -------
-        Graph
+        AdjacencyMatrix
             The graph.
         """

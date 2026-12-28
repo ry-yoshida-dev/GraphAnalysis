@@ -8,7 +8,7 @@ from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
-from ....graphs.graph import Graph
+from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ....node_selection import selected_nodes
 from .result import NearestSources
 
@@ -44,13 +44,13 @@ class NearestSourceFinder:
         if not self.distance_limit > 0.0:
             raise ValueError(f"distance_limit must be positive, got {self.distance_limit}")
 
-    def find(self, graph: Graph, sources: ArrayLike) -> NearestSources:
+    def find(self, adjacency: AdjacencyMatrix, sources: ArrayLike) -> NearestSources:
         """
         Find the nearest source of every node.
 
         Parameters
         ----------
-        graph : Graph
+        adjacency : AdjacencyMatrix
             Graph to search. Weighted searches need non-negative weights.
         sources : ArrayLike
             At least one source node.
@@ -66,13 +66,13 @@ class NearestSourceFinder:
             If there is no source, a source is out of range, or the search is weighted and a
             weight is negative.
         """
-        source_nodes = selected_nodes(sources, graph.node_count)
+        source_nodes = selected_nodes(sources, adjacency.node_count)
         if source_nodes.size == 0:
             raise ValueError("at least one source is needed")
-        if self.is_weighted and not graph.is_nonnegative:
+        if self.is_weighted and not adjacency.is_nonnegative:
             raise ValueError("Dijkstra's algorithm needs non-negative weights")
         distances, predecessors, nearest = csgraph.dijkstra(
-            graph.weight_matrix.sparse,
+            adjacency.sparse,
             directed=True,
             indices=source_nodes,
             return_predecessors=True,

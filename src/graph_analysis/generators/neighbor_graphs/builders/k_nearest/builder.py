@@ -7,8 +7,8 @@ from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 from scipy.spatial import KDTree
 
-from .....graphs.edges.merge_rule import EdgeMergeRule
-from .....graphs.graph import Graph
+from .....matrix.edges.merge_rule import EdgeMergeRule
+from .....matrix.matrices.weight import WeightMatrix
 from ...builder import NeighborGraphBuilder
 from ...edge_weights.weighter import EdgeWeighter
 from ...method import NeighborGraphMethod
@@ -53,7 +53,7 @@ class KNearestNeighborGraphBuilder(NeighborGraphBuilder, method=NeighborGraphMet
         if self.neighbor_count < 1:
             raise ValueError(f"neighbor_count must be positive, got {self.neighbor_count}")
 
-    def build(self, points: ArrayLike) -> Graph:
+    def build(self, points: ArrayLike) -> WeightMatrix:
         """
         Build the graph.
 
@@ -64,7 +64,7 @@ class KNearestNeighborGraphBuilder(NeighborGraphBuilder, method=NeighborGraphMet
 
         Returns
         -------
-        Graph
+        WeightMatrix
             The graph, with node ``i`` for point ``i``.
 
         Raises
@@ -98,6 +98,6 @@ class KNearestNeighborGraphBuilder(NeighborGraphBuilder, method=NeighborGraphMet
             edge_distances = edge_distances[is_mutual]
         weights = self.weighter.weights(edge_distances)
         # Both directions of a pair carry the same distance, so the larger is either one.
-        return Graph.from_edges(
+        return WeightMatrix.from_edges(
             node_count, sources, targets, weights, self.relation.direction, EdgeMergeRule.MAXIMUM
         )
