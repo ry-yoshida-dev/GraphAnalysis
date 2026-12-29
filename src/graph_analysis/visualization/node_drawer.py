@@ -219,7 +219,7 @@ class NodeDrawer:
     ) -> PathCollection:
         # One value per node goes through the color map; color names and RGBA rows do not.
         is_value = fills.ndim == 1 and np.issubdtype(fills.dtype, np.floating)
-        return maker.scatter(
+        points = maker.scatter(
             positions[:, 0],
             positions[:, 1],
             index,
@@ -237,3 +237,6 @@ class NodeDrawer:
                 zorder=NODE_ORDER,
             ),
         )
+        # The limits follow the centers, so a node at the border would lose its outer part.
+        points.set_clip_on(False)
+        return points

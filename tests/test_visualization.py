@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from io import BytesIO
 from pathlib import Path
 
 import matplotlib
@@ -87,6 +88,27 @@ def test_self_loops_are_rings_around_the_node(direction: EdgeDirection) -> None:
     ring, nodes = points(maker)
     assert ring.get_zorder() < nodes.get_zorder()
     np.testing.assert_allclose(np.asarray(nodes.get_sizes()), 100.0)
+
+
+@pytest.mark.parametrize("node_colors", [None, [1.0, 1.0, 1.0, 1.0]])
+@pytest.mark.parametrize("scale", [[1.0, 1.0], [8.0, 1.0], [1.0, 8.0], [1.0, 0.0]])
+def test_nodes_at_the_border_are_drawn_whole(
+    scale: list[float], node_colors: list[float] | None
+) -> None:
+    diameter = 40.0
+    drawing = GraphVisualizer(
+        nodes=NodeDrawer(diameter=diameter, outline_width=0.0, is_color_bar_shown=False)
+    )
+    graph = AdjacencyMatrix.from_edges(4, [], [])
+    maker = drawing.draw(graph, SQUARE * scale, node_colors=node_colors)
+    image = BytesIO()
+    maker.fig.savefig(image, dpi=maker.fig.dpi)  # pyright: ignore[reportUnknownMemberType]
+    image.seek(0)
+    is_drawn = np.any(plt.imread(image)[:, :, :3] < 1.0, axis=2)
+    centers = np.asarray(maker.ax[0][0].transData.transform(SQUARE * scale))
+    expected = np.ptp(centers, axis=0) + diameter * maker.fig.dpi / 72.0
+    drawn = [np.ptp(np.flatnonzero(is_drawn.any(axis=axis))) + 1 for axis in (0, 1)]
+    np.testing.assert_allclose(drawn, expected, atol=3.0)
 
 
 def test_groups_get_distinct_colors_that_repeat() -> None:
