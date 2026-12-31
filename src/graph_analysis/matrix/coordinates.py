@@ -5,7 +5,7 @@ from array_type import Float64Array, IndexArray
 from numpy.typing import ArrayLike
 from scipy.sparse import coo_array, csr_array
 
-from .type_alias import SparseInput, SparseMatrix
+from .type_alias import SparseMatrix
 
 # Several SciPy routines, such as Johnson's algorithm behind Yen's k shortest paths, accept
 # only 32-bit indices, so indices are 32-bit whenever they fit.
@@ -69,32 +69,6 @@ def index_dtype(shape: tuple[int, int], entry_count: int) -> np.dtype[np.signedi
     if max(*shape, entry_count) <= INT32_LIMIT:
         return np.dtype(np.int32)
     return np.dtype(np.int64)
-
-
-def canonical_matrix(matrix: SparseInput) -> SparseMatrix:
-    """
-    Copy a sparse matrix into a canonical CSR matrix.
-
-    Parameters
-    ----------
-    matrix : SparseInput
-        Two-dimensional sparse matrix. Repeated entries are added; stored zeros are kept.
-
-    Returns
-    -------
-    SparseMatrix
-        A new CSR matrix of float64 values with sorted indices, no repeated entries, and
-        32-bit indices when the shape and the number of entries allow them.
-    """
-    # astype copies, so summing in place leaves the input untouched.
-    converted = csr_array(matrix).astype(np.float64)
-    converted.sum_duplicates()
-    return compressed_matrix(
-        np.asarray(converted.data, dtype=np.float64),
-        converted.indices,
-        converted.indptr,
-        (int(converted.shape[0]), int(converted.shape[1])),
-    )
 
 
 def grouped_matrix(

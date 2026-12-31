@@ -9,7 +9,7 @@ from ..edges.direction import EdgeDirection
 from ..edges.merge_rule import EdgeMergeRule
 from ..node_labels import NodeLabels
 from ..type_alias import SparseMatrix
-from .adjacency import AdjacencyMatrix, edge_matrix
+from .adjacency import AdjacencyMatrix
 
 
 class WeightMatrix(AdjacencyMatrix):
@@ -80,7 +80,7 @@ class WeightMatrix(AdjacencyMatrix):
             range, a weight is not finite, or there is not one label per node.
         """
         return cls(
-            edge_matrix(node_count, sources, targets, weights, direction, merge_rule), labels
+            cls._edge_matrix(node_count, sources, targets, weights, direction, merge_rule), labels
         )
 
     @classmethod
@@ -119,5 +119,5 @@ class WeightMatrix(AdjacencyMatrix):
         pass
 
     @override
-    def _with_edges_of(self, matrix: SparseMatrix) -> Self:
+    def _with_edges(self, matrix: SparseMatrix) -> Self:
         return type(self)(matrix, self.labels)

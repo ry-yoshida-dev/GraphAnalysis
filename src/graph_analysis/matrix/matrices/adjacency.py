@@ -89,7 +89,7 @@ class AdjacencyMatrix(Matrix):
         """
         ones = np.ones(np.shape(sources), dtype=np.float64)
         return cls(
-            edge_matrix(node_count, sources, targets, ones, direction, EdgeMergeRule.MAXIMUM),
+            cls._edge_matrix(node_count, sources, targets, ones, direction, EdgeMergeRule.MAXIMUM),
             labels,
         )
 
@@ -222,7 +222,7 @@ class AdjacencyMatrix(Matrix):
         if self.is_symmetric:
             return self
         rows, columns = self.row_and_column_indices()
-        merged = edge_matrix(
+        merged = self._edge_matrix(
             self.node_count,
             rows,
             columns,
@@ -230,7 +230,7 @@ class AdjacencyMatrix(Matrix):
             EdgeDirection.UNDIRECTED,
             merge_rule,
         )
-        return self._with_edges_of(merged)
+        return self._with_edges(merged)
 
     def validate_nodes(self, nodes: ArrayLike | None) -> IndexArray:
         """
@@ -287,7 +287,7 @@ class AdjacencyMatrix(Matrix):
         AdjacencyMatrix
             One at every edge, including edges of weight zero.
         """
-        return AdjacencyMatrix(_with_ones(self.sparse), self._labels)
+        return AdjacencyMatrix(self._with_ones(self.sparse), self._labels)
 
     def without_self_loops(self) -> AdjacencyMatrix:
         """
@@ -311,84 +311,86 @@ class AdjacencyMatrix(Matrix):
         if np.any(self.sparse.data != 1.0):
             raise ValueError("entries of an adjacency matrix must be one; use WeightMatrix")
 
-    def _with_edges_of(self, matrix: SparseMatrix) -> Self:
+    def _with_edges(self, matrix: SparseMatrix) -> Self:
         # Adding opposite edges gives entries of two, which are still one edge.
-        return type(self)(_with_ones(matrix), self._labels)
+        return type(self)(self._with_ones(matrix), self._labels)
 
+    @staticmethod
+    def _with_ones(matrix: SparseMatrix) -> SparseMatrix:
+        ones = np.ones(matrix.nnz, dtype=np.float64)
+        shape = (int(matrix.shape[0]), int(matrix.shape[1]))
+        return compressed_matrix(ones, matrix.indices, matrix.indptr, shape)
 
-def edge_matrix(
-    node_count: int,
-    sources: ArrayLike,
-    targets: ArrayLike,
-    weights: ArrayLike,
-    direction: EdgeDirection,
-    merge_rule: EdgeMergeRule,
-) -> SparseMatrix:
-    """
-    Enter edges into a square CSR matrix.
+    @staticmethod
+    def _edge_matrix(
+        node_count: int,
+        sources: ArrayLike,
+        targets: ArrayLike,
+        weights: ArrayLike,
+        direction: EdgeDirection,
+        merge_rule: EdgeMergeRule,
+    ) -> SparseMatrix:
+        """
+        Enter edges into a square CSR matrix.
 
-    Parameters
-    ----------
-    node_count : int
-        Number of nodes.
-    sources : ArrayLike
-        Node each edge starts from, with shape ``(M,)``.
-    targets : ArrayLike
-        Node each edge ends at, with shape ``(M,)``.
-    weights : ArrayLike
-        Weight of each edge, with shape ``(M,)``.
-    direction : EdgeDirection
-        Whether the edges have a direction. Undirected edges ``(u, v)`` and ``(v, u)`` are the
-        same edge, and are entered both ways.
-    merge_rule : EdgeMergeRule
-        How the weights of repeated edges combine.
+        Parameters
+        ----------
+        node_count : int
+            Number of nodes.
+        sources : ArrayLike
+            Node each edge starts from, with shape ``(M,)``.
+        targets : ArrayLike
+            Node each edge ends at, with shape ``(M,)``.
+        weights : ArrayLike
+            Weight of each edge, with shape ``(M,)``.
+        direction : EdgeDirection
+            Whether the edges have a direction. Undirected edges ``(u, v)`` and ``(v, u)`` are the
+            same edge, and are entered both ways.
+        merge_rule : EdgeMergeRule
+            How the weights of repeated edges combine.
 
-    Returns
-    -------
-    SparseMatrix
-        The matrix.
+        Returns
+        -------
+        SparseMatrix
+            The matrix.
 
-    Raises
-    ------
-    ValueError
-        If the node count is negative, the arrays differ in shape, or a node is out of range.
-    """
-    if node_count < 0:
-        raise ValueError(f"node_count must be non-negative, got {node_count}")
-    source_array, target_array = np.asarray(sources), np.asarray(targets)
-    weight_array = np.asarray(weights, dtype=np.float64)
-    if not (source_array.shape == target_array.shape == weight_array.shape):
-        raise ValueError(
-            f"sources, targets and weights must have the same shape, got "
-            f"{source_array.shape}, {target_array.shape} and {weight_array.shape}"
+        Raises
+        ------
+        ValueError
+            If the node count is negative, the arrays differ in shape, or a node is out of range.
+        """
+        if node_count < 0:
+            raise ValueError(f"node_count must be non-negative, got {node_count}")
+        source_array, target_array = np.asarray(sources), np.asarray(targets)
+        weight_array = np.asarray(weights, dtype=np.float64)
+        if not (source_array.shape == target_array.shape == weight_array.shape):
+            raise ValueError(
+                f"sources, targets and weights must have the same shape, got "
+                f"{source_array.shape}, {target_array.shape} and {weight_array.shape}"
+            )
+        if source_array.ndim != 1:
+            raise ValueError(f"edge arrays must be one-dimensional, got {source_array.ndim}")
+        shape = (node_count, node_count)
+        # Mirroring undirected edges at most doubles the entries.
+        dtype = index_dtype(shape, 2 * source_array.size)
+        rows: IndexArray = validate_node_indices(source_array, node_count).astype(dtype, copy=False)
+        columns: IndexArray = validate_node_indices(target_array, node_count).astype(
+            dtype, copy=False
         )
-    if source_array.ndim != 1:
-        raise ValueError(f"edge arrays must be one-dimensional, got {source_array.ndim}")
-    shape = (node_count, node_count)
-    # Mirroring undirected edges at most doubles the entries.
-    dtype = index_dtype(shape, 2 * source_array.size)
-    rows: IndexArray = validate_node_indices(source_array, node_count).astype(dtype, copy=False)
-    columns: IndexArray = validate_node_indices(target_array, node_count).astype(dtype, copy=False)
-    if direction.is_directed:
-        return merge_rule.merged_matrix(weight_array, rows, columns, shape)
-    # Repeated edges merge once, in the upper triangle, and the merged weights are mirrored:
-    # merging both triangles could add the same weights in another order and round them
-    # differently.
-    upper = merge_rule.merged_matrix(
-        weight_array, np.minimum(rows, columns), np.maximum(rows, columns), shape
-    ).tocoo()
-    upper_rows = upper.row.astype(dtype, copy=False)
-    upper_columns = upper.col.astype(dtype, copy=False)
-    is_off_diagonal = upper_rows != upper_columns
-    return grouped_matrix(
-        np.concatenate([upper.data, upper.data[is_off_diagonal]]),
-        np.concatenate([upper_rows, upper_columns[is_off_diagonal]]),
-        np.concatenate([upper_columns, upper_rows[is_off_diagonal]]),
-        shape,
-    )
-
-
-def _with_ones(matrix: SparseMatrix) -> SparseMatrix:
-    ones = np.ones(matrix.nnz, dtype=np.float64)
-    shape = (int(matrix.shape[0]), int(matrix.shape[1]))
-    return compressed_matrix(ones, matrix.indices, matrix.indptr, shape)
+        if direction.is_directed:
+            return merge_rule.merged_matrix(weight_array, rows, columns, shape)
+        # Repeated edges merge once, in the upper triangle, and the merged weights are mirrored:
+        # merging both triangles could add the same weights in another order and round them
+        # differently.
+        upper = merge_rule.merged_matrix(
+            weight_array, np.minimum(rows, columns), np.maximum(rows, columns), shape
+        ).tocoo()
+        upper_rows = upper.row.astype(dtype, copy=False)
+        upper_columns = upper.col.astype(dtype, copy=False)
+        is_off_diagonal = upper_rows != upper_columns
+        return grouped_matrix(
+            np.concatenate([upper.data, upper.data[is_off_diagonal]]),
+            np.concatenate([upper_rows, upper_columns[is_off_diagonal]]),
+            np.concatenate([upper_columns, upper_rows[is_off_diagonal]]),
+            shape,
+        )

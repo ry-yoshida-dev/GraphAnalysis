@@ -16,5 +16,4 @@ Graphs as matrices. Each is a `Matrix`: a canonical, read-only CSR array of floa
 | [degree_direction.py](degree_direction.py) | `DegreeDirection`, which edges count toward a degree |
 | [laplacian_normalization.py](laplacian_normalization.py) | `LaplacianNormalization`, unnormalized, symmetric or random walk |
 | [type_alias.py](type_alias.py) | `SparseMatrix` and `SparseInput` |
-| [coordinates.py](coordinates.py) | Builds canonical CSR arrays from coordinates or other sparse matrices, keeping repeated coordinates side by side for merging |
-| [stored_entries.py](stored_entries.py) | Looks up stored entries by binary search |
+| [coordinates.py](coordinates.py) | Builds CSR arrays from coordinates and reads coordinates from them, keeping repeated coordinates side by side for merging |
