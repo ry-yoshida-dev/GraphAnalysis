@@ -1,0 +1,3 @@
+is_weighted: true
+sorter:
+  minimum_batch_size: 64

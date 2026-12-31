@@ -2,6 +2,10 @@ from .k_shortest import (
     KShortestPathFinder,
     RankedPaths,
 )
+from .longest import (
+    LongestPathFinder,
+    LongestPaths,
+)
 from .nearest_source import (
     NearestSourceFinder,
     NearestSources,
@@ -14,6 +18,8 @@ from .shortest import (
 
 __all__ = [
     "KShortestPathFinder",
+    "LongestPathFinder",
+    "LongestPaths",
     "NearestSourceFinder",
     "NearestSources",
     "RankedPaths",

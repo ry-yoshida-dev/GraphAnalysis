@@ -11,6 +11,7 @@ from graph_analysis import (
 )
 from graph_analysis.algorithms import (
     KShortestPathFinder,
+    LongestPathFinder,
     NearestSourceFinder,
     ShortestPathFinder,
     ShortestPathMethod,
@@ -95,3 +96,28 @@ def test_shortest_paths_without_sources() -> None:
     assert empty.distances.shape == (0, 0)
     graph = random_graph(10, 20, EdgeDirection.DIRECTED, seed=13)
     assert ShortestPathFinder().find(graph, []).distances.shape == (0, 10)
+
+
+def test_longest_paths_match_networkx() -> None:
+    rng = np.random.default_rng(6)
+    ends = np.sort(rng.integers(0, 200, (2, 800)), axis=0)
+    is_edge = ends[0] < ends[1]
+    names = rng.permutation(200)
+    graph = WeightMatrix.from_edges(
+        200, names[ends[0, is_edge]], names[ends[1, is_edge]], rng.uniform(1.0, 5.0, is_edge.sum())
+    )
+    paths = LongestPathFinder().find(graph)
+    critical = paths.path()
+    assert paths.length == pytest.approx(NetworkxReference(graph).longest_path_length())
+    assert graph.entries(critical[:-1], critical[1:]).sum() == pytest.approx(paths.length)
+
+
+def test_longest_paths_from_chosen_sources() -> None:
+    graph = WeightMatrix.from_edges(4, [0, 0, 1, 3], [1, 2, 2, 2], [-1.0, 2.0, 5.0, 9.0])
+    paths = LongestPathFinder().find(graph, [0])
+    np.testing.assert_array_equal(paths.distances, [0.0, -1.0, 4.0, -np.inf])
+    np.testing.assert_array_equal(paths.path(2), [0, 1, 2])
+    assert paths.path(3).size == 0
+    assert LongestPathFinder(is_weighted=False).find(graph).length == 2.0
+    with pytest.raises(ValueError, match="cycle"):
+        LongestPathFinder().find(WeightMatrix.from_edges(2, [0, 1], [1, 0], [1.0, 2.0]))
