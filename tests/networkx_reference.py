@@ -6,7 +6,7 @@ from typing import cast
 
 import networkx as nx
 import numpy as np
-from array_type import Float64Array
+from array_type import Float64Array, IntegerArray
 
 from graph_analysis import (
     AdjacencyMatrix,
@@ -139,3 +139,31 @@ class NetworkxReference:
 
     def articulation_points(self) -> list[int]:
         return sorted(nx.articulation_points(self.converted))
+
+    def has_eulerian_path(self) -> bool:
+        with_edges = self.converted.copy()
+        with_edges.remove_nodes_from(list(nx.isolates(with_edges)))
+        return bool(nx.has_eulerian_path(with_edges))
+
+    def longest_path_length(self) -> float:
+        return float(nx.dag_longest_path_length(nx.DiGraph(self.converted)))
+
+    def minimum_cost_flow(
+        self, supplies: IntegerArray, capacities: AdjacencyMatrix
+    ) -> float | None:
+        network: nx.DiGraph[int] = nx.DiGraph()
+        for node, supply in enumerate(supplies.tolist()):
+            network.add_node(node, demand=-supply)
+        rows, columns = self.graph.row_and_column_indices()
+        for source, target, cost, capacity in zip(
+            rows.tolist(),
+            columns.tolist(),
+            self.graph.sparse.data.tolist(),
+            capacities.sparse.data.tolist(),
+            strict=True,
+        ):
+            network.add_edge(source, target, weight=int(cost), capacity=int(capacity))
+        try:
+            return float(nx.min_cost_flow_cost(network))
+        except nx.NetworkXUnfeasible:
+            return None

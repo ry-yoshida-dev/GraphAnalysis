@@ -23,6 +23,10 @@ class IgraphGraph(Protocol):
         """Endpoints of every edge."""
         ...
 
+    def mincut(self, *, capacity: str | None = None) -> IgraphClustering:
+        """Split the vertices by the lightest cut, with ``capacity`` naming an edge attribute."""
+        ...
+
     def is_directed(self) -> bool:
         """Whether the edges have a direction."""
         ...
