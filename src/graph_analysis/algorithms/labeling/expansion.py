@@ -108,7 +108,7 @@ class AlphaExpansion:
         )
         current = costs.costs_of(labels)
         energy = self._energy(current, labels, first, second, terms)
-        incidence = EdgeIncidence.of(first, second, costs.node_count)
+        incidence = EdgeIncidence.from_edges(first, second, costs.node_count)
         starts = costs.label_starts
         label_count = costs.label_count
         # Labels tried in a row without a move: once all fail, the labeling is final.

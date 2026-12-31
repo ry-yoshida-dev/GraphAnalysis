@@ -46,7 +46,7 @@ class MethodConfig[M: Enum, T](ABC):
         """
 
     @classmethod
-    def of(cls, implementation: T) -> Self:
+    def from_implementation(cls, implementation: T) -> Self:
         """
         Describe a configured implementation by its method and parameters.
 
@@ -69,7 +69,7 @@ class MethodConfig[M: Enum, T](ABC):
         """
         if not is_dataclass(implementation) or isinstance(implementation, type):
             raise TypeError(f"{implementation!r} is not a dataclass instance")
-        method = cls.implementations().method_of(type(implementation))
+        method = cls.implementations().get_method(type(implementation))
         parameters: dict[str, object | None] = {
             entry.name: getattr(implementation, entry.name)
             for entry in fields(implementation)

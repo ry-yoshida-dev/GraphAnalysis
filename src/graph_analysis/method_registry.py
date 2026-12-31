@@ -40,7 +40,7 @@ class MethodRegistry[M: Enum, T]:
             raise TypeError(f"{method.value} already has an implementation")
         self._types[method] = implementation
 
-    def type_of(self, method: M) -> type[T]:
+    def get_implementation(self, method: M) -> type[T]:
         """
         Get the implementation of a method.
 
@@ -61,7 +61,7 @@ class MethodRegistry[M: Enum, T]:
         """
         return self._types[method]
 
-    def method_of(self, implementation: type[T]) -> M:
+    def get_method(self, implementation: type[T]) -> M:
         """
         Get the method an implementation is registered under.
 
@@ -106,4 +106,4 @@ class MethodRegistry[M: Enum, T]:
         ValueError
             If a parameter is not a field of the implementation.
         """
-        return DataclassInitializer.build(self.type_of(method), parameters)
+        return DataclassInitializer.build(self.get_implementation(method), parameters)

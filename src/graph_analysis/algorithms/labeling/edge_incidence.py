@@ -33,7 +33,7 @@ class EdgeIncidence:
     marks: BoolArray
 
     @classmethod
-    def of(cls, first: IndexArray, second: IndexArray, node_count: int) -> EdgeIncidence:
+    def from_edges(cls, first: IndexArray, second: IndexArray, node_count: int) -> EdgeIncidence:
         """Return the incidence of edges between first and second ends."""
         ends = np.concatenate([first, second])
         positions = np.tile(np.arange(len(first), dtype=np.intp), 2)

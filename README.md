@@ -156,7 +156,7 @@ places = np.random.default_rng(0).uniform(0.0, 10.0, (50, 2))
 distances = np.linalg.norm(places[:, None] - places[None], axis=2)
 complete = WeightMatrix.from_dense(distances, non_edge_value=0.0)
 tour = TravelingSalesmanSolver().solve(complete)  # local search, no proof
-exact = TourOptimizerConfig.of(IntegerProgramTourOptimizer())
+exact = TourOptimizerConfig.from_implementation(IntegerProgramTourOptimizer())
 shortest = TravelingSalesmanSolver(exact).solve(complete)
 print(tour.length, shortest.length, shortest.is_optimal)  # 57.90... 57.90... True
 

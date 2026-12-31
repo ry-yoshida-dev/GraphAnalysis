@@ -70,8 +70,8 @@ def test_every_method_has_an_implementation(
     config: type[MethodConfig[Enum, object]], method: Enum
 ) -> None:
     implementation = config(method, REQUIRED.get(method, {})).build()
-    assert type(implementation) is config.implementations().type_of(method)
-    assert config.of(implementation) == config(method, REQUIRED.get(method, {}))
+    assert type(implementation) is config.implementations().get_implementation(method)
+    assert config.from_implementation(implementation) == config(method, REQUIRED.get(method, {}))
 
 
 def test_config_builds_from_a_section_written_by_value() -> None:
@@ -90,11 +90,11 @@ def test_configs_are_equal_when_they_build_equal_implementations() -> None:
     assert CentralityConfig(CentralityMethod.PAGE_RANK).build() == PageRankCentrality()
 
 
-def test_of_keeps_nested_settings() -> None:
+def test_from_implementation_keeps_nested_settings() -> None:
     solver = ArpackEigenSolver(spectral_transform=SpectralTransform.SHIFT_INVERT)
-    assert EigenSolverConfig.of(solver).build() == solver
+    assert EigenSolverConfig.from_implementation(solver).build() == solver
     detector = LeidenCommunityDetector(LeidenObjective.CPM, resolution=0.2)
-    assert CommunityDetectionConfig.of(detector).build() == detector
+    assert CommunityDetectionConfig.from_implementation(detector).build() == detector
 
 
 def test_nested_config_builds_from_a_section() -> None:
@@ -107,7 +107,7 @@ def test_nested_config_builds_from_a_section() -> None:
     clustering = DataclassInitializer.build(SpectralClustering, section)
     assert clustering.solver.build() == LobpcgEigenSolver(max_iterations=100)
     assert clustering == SpectralClustering(
-        3, solver=EigenSolverConfig.of(LobpcgEigenSolver(max_iterations=100))
+        3, solver=EigenSolverConfig.from_implementation(LobpcgEigenSolver(max_iterations=100))
     )
 
 
@@ -121,9 +121,9 @@ def test_invalid_parameters_are_rejected_on_construction() -> None:
         GraphModelConfig(GraphModelMethod.ERDOS_RENYI, {"node_count": 10, "edge_probability": 2.0})
 
 
-def test_of_rejects_unregistered_types() -> None:
+def test_from_implementation_rejects_unregistered_types() -> None:
     with pytest.raises(KeyError):
-        CentralityConfig.of(ErdosRenyiGraphModel(10, 0.5))  # type: ignore[arg-type]
+        CentralityConfig.from_implementation(ErdosRenyiGraphModel(10, 0.5))  # type: ignore[arg-type]
 
 
 def test_registry_refuses_a_second_implementation() -> None:

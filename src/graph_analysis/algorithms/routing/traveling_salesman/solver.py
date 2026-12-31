@@ -34,7 +34,7 @@ class TravelingSalesmanSolver:
     """
 
     optimizer: TourOptimizerConfig = field(
-        default_factory=lambda: TourOptimizerConfig.of(LocalSearchTourOptimizer())
+        default_factory=lambda: TourOptimizerConfig.from_implementation(LocalSearchTourOptimizer())
     )
     is_closed: bool = True
     is_revisit_allowed: bool = False

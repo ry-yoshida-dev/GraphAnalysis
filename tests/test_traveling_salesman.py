@@ -16,7 +16,9 @@ from graph_analysis.algorithms import (
 
 from .random_cases import small_graph
 
-EXACT = TravelingSalesmanSolver(TourOptimizerConfig.of(IntegerProgramTourOptimizer()))
+EXACT = TravelingSalesmanSolver(
+    TourOptimizerConfig.from_implementation(IntegerProgramTourOptimizer())
+)
 LOCAL = TravelingSalesmanSolver()
 
 
@@ -95,7 +97,9 @@ def test_points_on_a_circle_are_visited_around_it() -> None:
 
 def test_results_repeat_with_a_seed() -> None:
     graph = small_graph(np.random.default_rng(3), 40, 1.0, True)
-    solver = TravelingSalesmanSolver(TourOptimizerConfig.of(LocalSearchTourOptimizer(2)))
+    solver = TravelingSalesmanSolver(
+        TourOptimizerConfig.from_implementation(LocalSearchTourOptimizer(2))
+    )
     np.testing.assert_array_equal(solver.solve(graph).stops, solver.solve(graph).stops)
 
 
@@ -103,7 +107,7 @@ def test_exact_search_keeps_its_time_limit() -> None:
     graph = small_graph(np.random.default_rng(4), 60, 1.0, False)
     optimizer = IntegerProgramTourOptimizer(time_limit_seconds=1e-6)
     with pytest.raises(TimeoutError, match="no proof"):
-        TravelingSalesmanSolver(TourOptimizerConfig.of(optimizer)).solve(graph)
+        TravelingSalesmanSolver(TourOptimizerConfig.from_implementation(optimizer)).solve(graph)
 
 
 def test_rejects_stops_that_make_no_tour() -> None:

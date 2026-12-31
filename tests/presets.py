@@ -113,7 +113,9 @@ PRESETS: dict[str, tuple[type[object], object]] = {
     "algorithms/routing/traveling_salesman": (TravelingSalesmanSolver, TravelingSalesmanSolver()),
     "algorithms/routing/traveling_salesman_exact": (
         TravelingSalesmanSolver,
-        TravelingSalesmanSolver(TourOptimizerConfig.of(IntegerProgramTourOptimizer())),
+        TravelingSalesmanSolver(
+            TourOptimizerConfig.from_implementation(IntegerProgramTourOptimizer())
+        ),
     ),
     "algorithms/routing/tour_optimization/local_search": (
         TourOptimizerConfig,
@@ -133,7 +135,9 @@ PRESETS: dict[str, tuple[type[object], object]] = {
     "metrics/centrality/betweenness": (CentralityConfig, BetweennessCentrality()),
     "metrics/centrality/betweenness_networkx": (
         CentralityConfig,
-        BetweennessCentrality(solver=BetweennessSolverConfig.of(NetworkxBetweennessSolver())),
+        BetweennessCentrality(
+            solver=BetweennessSolverConfig.from_implementation(NetworkxBetweennessSolver())
+        ),
     ),
     "metrics/community/modularity": (Modularity, Modularity()),
     "metrics/structure/clustering_coefficient": (ClusteringCoefficient, ClusteringCoefficient()),

@@ -125,7 +125,7 @@ def test_spectral_transforms_agree(transform: SpectralTransform) -> None:
     grid = AdjacencyMatrix.from_edges(
         side * side, sources, targets, direction=EdgeDirection.UNDIRECTED
     )
-    solver = EigenSolverConfig.of(ArpackEigenSolver(spectral_transform=transform))
+    solver = EigenSolverConfig.from_implementation(ArpackEigenSolver(spectral_transform=transform))
     value = SpectralAnalyzer(solver=solver).algebraic_connectivity(grid)
     assert value == pytest.approx(2.0 * (1.0 - np.cos(np.pi / side)), rel=1e-9)
 
