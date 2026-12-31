@@ -1,9 +1,21 @@
-from .matcher import BipartiteMatcher
-from .objective import BipartiteMatchingObjective
-from .result import BipartiteMatching
+from .bipartite import (
+    BipartiteMatcher,
+    BipartiteMatching,
+    BipartiteMatchingObjective,
+)
+from .general import (
+    GeneralMatcher,
+    GeneralMatching,
+    GeneralMatchingMethod,
+    GeneralMatchingObjective,
+)
 
 __all__ = [
     "BipartiteMatcher",
     "BipartiteMatching",
     "BipartiteMatchingObjective",
+    "GeneralMatcher",
+    "GeneralMatching",
+    "GeneralMatchingMethod",
+    "GeneralMatchingObjective",
 ]

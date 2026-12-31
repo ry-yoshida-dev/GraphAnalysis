@@ -1,0 +1,5 @@
+objective: maximum_cardinality
+method: integer_program
+converter:
+  weight_attribute: weight
+  default_weight: 1.0

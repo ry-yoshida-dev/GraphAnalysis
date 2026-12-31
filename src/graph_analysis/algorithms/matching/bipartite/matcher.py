@@ -7,9 +7,9 @@ from array_type import IndexArray
 from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph, csr_array
 
-from ...matrix.coordinates import coordinate_matrix
-from ...matrix.matrices.biadjacency import BiadjacencyMatrix
-from ...matrix.type_alias import SparseMatrix
+from ....matrix.coordinates import coordinate_matrix
+from ....matrix.matrices.biadjacency import BiadjacencyMatrix
+from ....matrix.type_alias import SparseMatrix
 from .objective import BipartiteMatchingObjective
 from .result import BipartiteMatching
 
