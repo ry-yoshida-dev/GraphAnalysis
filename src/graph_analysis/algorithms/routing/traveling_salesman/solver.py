@@ -9,7 +9,7 @@ from parameter_validator import ParameterValidator
 
 from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ...path.shortest import ShortestPathFinder, ShortestPaths
-from .open_ends import opened_order, with_open_ends
+from .open_ends import OpenEnds
 from .optimization import LocalSearchTourOptimizer, TourOptimizerConfig
 from .result import Tour
 
@@ -90,11 +90,15 @@ class TravelingSalesmanSolver:
             raise ValueError("nodes to visit must be distinct")
         if self.is_closed and end is not None:
             raise ValueError("a closed tour ends where it starts; give only start")
-        first, last = _index_of(stops, start, "start"), _index_of(stops, end, "end")
+        first, last = self._find_stop(stops, start, "start"), self._find_stop(stops, end, "end")
         if first is not None and first == last and stops.size > 1:
             raise ValueError("start and end must differ")
         paths = ShortestPathFinder().find(adjacency, stops) if self.is_revisit_allowed else None
-        costs = _direct_costs(adjacency, stops) if paths is None else _path_costs(paths, adjacency)
+        costs = (
+            self._direct_costs(adjacency, stops)
+            if paths is None
+            else self._path_costs(paths, adjacency)
+        )
         optimizer = self.optimizer.build()
         if stops.size == 1:
             order = np.zeros(1, dtype=np.intp)
@@ -102,40 +106,40 @@ class TravelingSalesmanSolver:
             order = optimizer.optimize(costs)
             order = np.roll(order, -int(np.flatnonzero(order == (first or 0))[0]))
         else:
-            extended = with_open_ends(costs, first, last)
-            order = opened_order(optimizer.optimize(extended), stops.size, first, last)
+            ends = OpenEnds(first, last)
+            order = ends.open_order(optimizer.optimize(ends.close_costs(costs)))
         steps = np.append(order, order[:1]) if self.is_closed and stops.size > 1 else order
         walked = stops[steps]
         return Tour(
             stops=stops[order],
-            route=walked if paths is None else _expanded(paths, walked),
+            route=walked if paths is None else self._expanded(paths, walked),
             length=float(costs[steps[:-1], steps[1:]].sum()),
             is_optimal=optimizer.is_exact or stops.size == 1,
         )
 
+    @staticmethod
+    def _find_stop(stops: IndexArray, node: int | None, name: str) -> int | None:
+        if node is None:
+            return None
+        matches = np.flatnonzero(stops == node)
+        if matches.size == 0:
+            raise ValueError(f"{name} must be one of the nodes to visit, got {node}")
+        return int(matches[0])
 
-def _index_of(stops: IndexArray, node: int | None, name: str) -> int | None:
-    if node is None:
-        return None
-    matches = np.flatnonzero(stops == node)
-    if matches.size == 0:
-        raise ValueError(f"{name} must be one of the nodes to visit, got {node}")
-    return int(matches[0])
+    @staticmethod
+    def _direct_costs(adjacency: AdjacencyMatrix, stops: IndexArray) -> Float64Array:
+        return adjacency.restricted(stops).to_dense(np.inf)
 
+    @staticmethod
+    def _path_costs(paths: ShortestPaths, adjacency: AdjacencyMatrix) -> Float64Array:
+        costs: Float64Array = paths.distances[:, paths.sources]
+        # Adding the same weights from the other end may round differently.
+        return np.minimum(costs, costs.T) if adjacency.is_symmetric else costs
 
-def _direct_costs(adjacency: AdjacencyMatrix, stops: IndexArray) -> Float64Array:
-    return adjacency.restricted(stops).to_dense(np.inf)
-
-
-def _path_costs(paths: ShortestPaths, adjacency: AdjacencyMatrix) -> Float64Array:
-    costs: Float64Array = paths.distances[:, paths.sources]
-    # Adding the same weights from the other end may round differently.
-    return np.minimum(costs, costs.T) if adjacency.is_symmetric else costs
-
-
-def _expanded(paths: ShortestPaths, walked: IndexArray) -> IndexArray:
-    legs = [
-        paths.path(source, target)[1:]
-        for source, target in zip(walked[:-1].tolist(), walked[1:].tolist(), strict=True)
-    ]
-    return np.concatenate([walked[:1], *legs])
+    @staticmethod
+    def _expanded(paths: ShortestPaths, walked: IndexArray) -> IndexArray:
+        legs = [
+            paths.path(source, target)[1:]
+            for source, target in zip(walked[:-1].tolist(), walked[1:].tolist(), strict=True)
+        ]
+        return np.concatenate([walked[:1], *legs])

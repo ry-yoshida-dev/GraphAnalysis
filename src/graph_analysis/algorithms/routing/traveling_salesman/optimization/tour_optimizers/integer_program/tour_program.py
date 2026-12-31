@@ -1,10 +1,18 @@
 from __future__ import annotations
 
 import numpy as np
-from array_type import BoolArray, IndexArray
-from scipy.sparse import csr_array
+from array_type import BoolArray, Float64Array, IndexArray
+from scipy.sparse import csgraph, csr_array
 
+from .......matrix.edges.direction import EdgeDirection
+from .......matrix.matrices.weight import WeightMatrix
 from .......matrix.type_alias import SparseMatrix
+from ......flow.maximum_flow.solver import MaximumFlowSolver
+
+# Values of a relaxed solution are rounded to this many steps, for integer capacities.
+CAPACITY_SCALE = 1_000_000
+# How much too little a cut must carry to count as violated.
+VIOLATION_TOLERANCE = 1e-4
 
 
 class TourProgram:
@@ -129,3 +137,95 @@ class TourProgram:
         """
         self.sources = self.sources[is_kept]
         self.targets = self.targets[is_kept]
+
+    def component_cuts(self, values: Float64Array) -> list[BoolArray]:
+        """
+        Find sets of stops the chosen connections never leave.
+
+        Parameters
+        ----------
+        values : Float64Array
+            Share of each connection that is chosen, with shape ``(M,)``.
+
+        Returns
+        -------
+        list[BoolArray]
+            Members of each set. Empty when every stop is reached from every other.
+        """
+        is_used = values > VIOLATION_TOLERANCE
+        used = csr_array(
+            (values[is_used], (self.sources[is_used], self.targets[is_used])),
+            shape=(self.stop_count, self.stop_count),
+        )
+        count, labels = csgraph.connected_components(used, directed=False)
+        if count == 1:
+            return []
+        return [np.asarray(labels == label) for label in range(count)]
+
+    def violated_cuts(self, values: Float64Array) -> list[BoolArray]:
+        """
+        Find sets of stops the chosen connections leave too rarely.
+
+        The connections as capacities must carry the flow of a tour from the first stop to every
+        other, so a smaller maximum flow gives such a set, and there is none when all are large
+        enough.
+
+        Parameters
+        ----------
+        values : Float64Array
+            Share of each connection that is chosen, with shape ``(M,)``.
+
+        Returns
+        -------
+        list[BoolArray]
+            Members of each set.
+        """
+        apart = self.component_cuts(values)
+        if apart:
+            return apart
+        is_used = values > VIOLATION_TOLERANCE / self.stop_count
+        capacities = WeightMatrix.from_edges(
+            self.stop_count,
+            self.sources[is_used],
+            self.targets[is_used],
+            np.round(values[is_used] * CAPACITY_SCALE),
+            EdgeDirection.DIRECTED if self.is_directed else EdgeDirection.UNDIRECTED,
+        )
+        needed = (self.connections_per_row - VIOLATION_TOLERANCE) * CAPACITY_SCALE
+        solver = MaximumFlowSolver()
+        cuts: list[BoolArray] = []
+        # In and out flows of a set are equal, so one direction finds every violated set.
+        for stop in range(1, self.stop_count):
+            flow = solver.solve(capacities, 0, stop)
+            if flow.value < needed:
+                cuts.append(flow.is_source_side)
+        return cuts
+
+    def tour_order(self, is_used: BoolArray) -> IndexArray:
+        """
+        Follow connections that make up one tour.
+
+        Parameters
+        ----------
+        is_used : BoolArray
+            Whether each connection is in the tour, with shape ``(M,)``.
+
+        Returns
+        -------
+        IndexArray
+            Every stop once, in the order of the tour.
+        """
+        neighbors: list[list[int]] = [[] for _ in range(self.stop_count)]
+        sources: list[int] = self.sources[is_used].tolist()
+        targets: list[int] = self.targets[is_used].tolist()
+        for source, target in zip(sources, targets, strict=True):
+            neighbors[source].append(target)
+            if not self.is_directed:
+                neighbors[target].append(source)
+        order = [0]
+        previous, stop = -1, 0
+        for _ in range(self.stop_count - 1):
+            following = next(neighbor for neighbor in neighbors[stop] if neighbor != previous)
+            previous, stop = stop, following
+            order.append(stop)
+        return np.array(order, dtype=np.intp)

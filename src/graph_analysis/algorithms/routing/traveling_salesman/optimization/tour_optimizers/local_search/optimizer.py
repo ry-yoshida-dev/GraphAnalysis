@@ -10,7 +10,6 @@ from parameter_validator import ParameterValidator
 from ...method import TourOptimizationMethod
 from ...tour_optimizer import TourOptimizer
 from .array_tour import ArrayTour
-from .initial_order import nearest_neighbor_order, patched_order
 from .tour_improver import TourImprover
 
 LONGEST_PERTURBED_RUN = 50
@@ -76,11 +75,13 @@ class LocalSearchTourOptimizer(
         """
         stop_count = costs.shape[0]
         is_connected = np.isfinite(costs)
-        finite_costs = _with_penalties(costs)
+        finite_costs = self._with_penalties(costs)
         improver = TourImprover(finite_costs, is_connected, self.neighbor_count)
         is_symmetric = np.array_equal(costs, costs.T)
-        tour = ArrayTour(
-            nearest_neighbor_order(finite_costs) if is_symmetric else patched_order(finite_costs)
+        tour = (
+            ArrayTour.from_nearest_neighbors(finite_costs)
+            if is_symmetric
+            else ArrayTour.from_assignment(finite_costs)
         )
         _ = improver.improve(tour, list(range(stop_count)))
         tour.commit()
@@ -104,13 +105,13 @@ class LocalSearchTourOptimizer(
                 tour.undo()
         return np.array(tour.stops, dtype=np.intp)
 
-
-def _with_penalties(costs: Float64Array) -> Float64Array:
-    # A missing connection costs more than any tour could save, so the search first of all
-    # gets rid of them.
-    is_connected = np.isfinite(costs)
-    present = costs[is_connected]
-    spread = float(present.max() - present.min()) if present.size > 0 else 0.0
-    largest = float(present.max()) if present.size > 0 else 0.0
-    penalty = largest + (spread or 1.0) * costs.shape[0]
-    return np.where(is_connected, costs, penalty)
+    @staticmethod
+    def _with_penalties(costs: Float64Array) -> Float64Array:
+        # A missing connection costs more than any tour could save, so the search first of all
+        # gets rid of them.
+        is_connected = np.isfinite(costs)
+        present = costs[is_connected]
+        spread = float(present.max() - present.min()) if present.size > 0 else 0.0
+        largest = float(present.max()) if present.size > 0 else 0.0
+        penalty = largest + (spread or 1.0) * costs.shape[0]
+        return np.where(is_connected, costs, penalty)

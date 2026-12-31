@@ -13,11 +13,9 @@ from ......mathematical_program import (
     LinearProgram,
     LinearProgramStatus,
 )
-from ...length import tour_length
 from ...method import TourOptimizationMethod
 from ...tour_optimizer import TourOptimizer
 from ..local_search import LocalSearchTourOptimizer
-from .cut_separation import component_cuts, violated_cuts
 from .tour_program import TourProgram
 
 # Lengths closer than this fraction of the largest cost count as equal.
@@ -64,16 +62,16 @@ class IntegerProgramTourOptimizer(
         is_directed = not np.array_equal(costs, costs.T)
         sources, targets = np.nonzero(is_connected if is_directed else np.triu(is_connected))
         program = TourProgram(costs.shape[0], sources, targets, is_directed)
-        if not self._relax(program, costs, tour_length(costs, best), started):
+        if not self._relax(program, costs, self._tour_length(costs, best), started):
             return best
         while True:
             is_used = self._choose(program, costs, started)
             if is_used is None:
                 return best
-            cuts = component_cuts(program, is_used.astype(np.float64))
+            cuts = program.component_cuts(is_used.astype(np.float64))
             if not cuts:
-                found = _order(program, is_used)
-                return min(found, best, key=lambda order: tour_length(costs, order))
+                found = program.tour_order(is_used)
+                return min(found, best, key=lambda order: self._tour_length(costs, order))
             for cut in cuts:
                 _ = program.add_cut(cut)
 
@@ -102,7 +100,7 @@ class IntegerProgramTourOptimizer(
             if lower_bound > upper_bound - tolerance:
                 return False
             is_kept = lower_bound + outcome.reduced_costs <= upper_bound + tolerance
-            cuts = violated_cuts(program, values)
+            cuts = program.violated_cuts(values)
             is_changed = [program.add_cut(cut) for cut in cuts]
             program.restrict(is_kept)
             if not any(is_changed):
@@ -126,20 +124,3 @@ class IntegerProgramTourOptimizer(
         if remaining <= 0.0:
             raise TimeoutError(f"no proof within {self.time_limit_seconds} seconds")
         return remaining
-
-
-def _order(program: TourProgram, is_used: BoolArray) -> IndexArray:
-    neighbors: list[list[int]] = [[] for _ in range(program.stop_count)]
-    sources: list[int] = program.sources[is_used].tolist()
-    targets: list[int] = program.targets[is_used].tolist()
-    for source, target in zip(sources, targets, strict=True):
-        neighbors[source].append(target)
-        if not program.is_directed:
-            neighbors[target].append(source)
-    order = [0]
-    previous, stop = -1, 0
-    for _ in range(program.stop_count - 1):
-        following = next(neighbor for neighbor in neighbors[stop] if neighbor != previous)
-        previous, stop = stop, following
-        order.append(stop)
-    return np.array(order, dtype=np.intp)

@@ -8,7 +8,6 @@ import numpy as np
 from array_type import Float64Array, IndexArray
 
 from .....method_registry import MethodRegistry
-from .length import tour_length
 from .method import TourOptimizationMethod
 
 ENUMERATED_STOP_COUNT = 3
@@ -74,11 +73,11 @@ class TourOptimizer(ABC):
         if stop_count <= 1:
             return np.arange(stop_count, dtype=np.intp)
         order = (
-            _enumerated(prepared)
+            self._enumerated(prepared)
             if stop_count <= ENUMERATED_STOP_COUNT
             else self._optimize(prepared)
         )
-        if not np.isfinite(tour_length(prepared, order)):
+        if not np.isfinite(self._tour_length(prepared, order)):
             proof = (
                 "none exists"
                 if self.is_exact or stop_count <= ENUMERATED_STOP_COUNT
@@ -103,9 +102,28 @@ class TourOptimizer(ABC):
             Every stop once. The tour may use a missing connection when no other was found.
         """
 
+    @staticmethod
+    def _enumerated(costs: Float64Array) -> IndexArray:
+        orders = [
+            np.array((0, *rest), dtype=np.intp) for rest in permutations(range(1, costs.shape[0]))
+        ]
+        return min(orders, key=lambda order: TourOptimizer._tour_length(costs, order))
 
-def _enumerated(costs: Float64Array) -> IndexArray:
-    orders = [
-        np.array((0, *rest), dtype=np.intp) for rest in permutations(range(1, costs.shape[0]))
-    ]
-    return min(orders, key=lambda order: tour_length(costs, order))
+    @staticmethod
+    def _tour_length(costs: Float64Array, order: IndexArray) -> float:
+        """
+        Add up the costs of a closed tour.
+
+        Parameters
+        ----------
+        costs : Float64Array
+            Cost between every two stops, with shape ``(S, S)``.
+        order : IndexArray
+            Stops in the order of the tour.
+
+        Returns
+        -------
+        float
+            Cost of every step, including the one from the last stop back to the first.
+        """
+        return float(costs[order, np.roll(order, -1)].sum())

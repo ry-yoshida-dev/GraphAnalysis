@@ -35,11 +35,11 @@ class TourImprover:
     def __init__(self, costs: Float64Array, is_connected: BoolArray, neighbor_count: int) -> None:
         self._costs: list[list[float]] = costs.tolist()
         self._is_symmetric = bool(np.array_equal(costs, costs.T))
-        self._successors = _nearest(costs, is_connected, neighbor_count)
+        self._successors = self._nearest(costs, is_connected, neighbor_count)
         self._predecessors = (
             self._successors
             if self._is_symmetric
-            else _nearest(costs.T, is_connected.T, neighbor_count)
+            else self._nearest(costs.T, is_connected.T, neighbor_count)
         )
         self._tolerance = RELATIVE_GAIN_TOLERANCE * float(np.abs(costs).max())
 
@@ -217,13 +217,15 @@ class TourImprover:
             del touched[-2:]
         return 0.0
 
-
-def _nearest(costs: Float64Array, is_connected: BoolArray, neighbor_count: int) -> list[list[int]]:
-    ranked = np.where(is_connected, costs, np.inf)
-    count = min(neighbor_count, costs.shape[0] - 1)
-    nearest: IndexArray = np.argpartition(ranked, count - 1, axis=1)[:, :count]
-    nearest_costs = np.take_along_axis(ranked, nearest, axis=1)
-    order = np.argsort(nearest_costs, axis=1, kind="stable")
-    nearest = np.take_along_axis(nearest, order, axis=1)
-    counts: list[int] = np.isfinite(nearest_costs).sum(axis=1).tolist()
-    return [row[:size] for row, size in zip(nearest.tolist(), counts, strict=True)]
+    @staticmethod
+    def _nearest(
+        costs: Float64Array, is_connected: BoolArray, neighbor_count: int
+    ) -> list[list[int]]:
+        ranked = np.where(is_connected, costs, np.inf)
+        count = min(neighbor_count, costs.shape[0] - 1)
+        nearest: IndexArray = np.argpartition(ranked, count - 1, axis=1)[:, :count]
+        nearest_costs = np.take_along_axis(ranked, nearest, axis=1)
+        order = np.argsort(nearest_costs, axis=1, kind="stable")
+        nearest = np.take_along_axis(nearest, order, axis=1)
+        counts: list[int] = np.isfinite(nearest_costs).sum(axis=1).tolist()
+        return [row[:size] for row, size in zip(nearest.tolist(), counts, strict=True)]
