@@ -76,7 +76,7 @@ class GlobalCutSolver:
         else:
             match self.method:
                 case GlobalCutMethod.STOER_WAGNER:
-                    is_side = _stoer_wagner(adjacency)
+                    is_side = self._stoer_wagner(adjacency)
                 case GlobalCutMethod.IGRAPH:
                     is_side = self._igraph(adjacency)
         is_first_side = is_side if is_side[0] else ~is_side
@@ -90,36 +90,36 @@ class GlobalCutSolver:
         cut = converted.mincut(capacity=self.converter.weight_attribute)
         return np.equal(np.asarray(cut.membership, dtype=np.intp), 0)
 
-
-def _stoer_wagner(adjacency: AdjacencyMatrix) -> BoolArray:
-    weights = adjacency.to_dense()
-    node_count = adjacency.node_count
-    np.fill_diagonal(weights, 0.0)
-    # Row g holds which nodes have been merged into node g.
-    members: BoolArray = np.eye(node_count, dtype=np.bool_)
-    active = np.arange(node_count)
-    best_value = np.inf
-    best_side: BoolArray = members[0]
-    while active.size > 1:
-        # Order the merged nodes by how strongly each is tied to those before it. The last is
-        # cut from all others by its ties, which is the minimum cut between the last two.
-        ties = weights[active[0], active].copy()
-        ties[0] = -np.inf
-        previous = last = 0
-        for remaining in range(active.size - 1, 0, -1):
-            previous, last = last, int(np.argmax(ties))
-            if remaining == 1:
-                break
-            ties += weights[active[last], active]
-            ties[last] = -np.inf
-        value = float(ties[last])
-        if value < best_value:
-            best_value = value
-            best_side = members[int(active[last])].copy()
-        kept, merged = active[previous], active[last]
-        members[kept] |= members[merged]
-        weights[kept] += weights[merged]
-        weights[:, kept] = weights[kept]
-        weights[kept, kept] = 0.0
-        active = np.delete(active, last)
-    return best_side
+    @staticmethod
+    def _stoer_wagner(adjacency: AdjacencyMatrix) -> BoolArray:
+        weights = adjacency.to_dense()
+        node_count = adjacency.node_count
+        np.fill_diagonal(weights, 0.0)
+        # Row g holds which nodes have been merged into node g.
+        members: BoolArray = np.eye(node_count, dtype=np.bool_)
+        active = np.arange(node_count)
+        best_value = np.inf
+        best_side: BoolArray = members[0]
+        while active.size > 1:
+            # Order the merged nodes by how strongly each is tied to those before it. The last is
+            # cut from all others by its ties, which is the minimum cut between the last two.
+            ties = weights[active[0], active].copy()
+            ties[0] = -np.inf
+            previous = last = 0
+            for remaining in range(active.size - 1, 0, -1):
+                previous, last = last, int(np.argmax(ties))
+                if remaining == 1:
+                    break
+                ties += weights[active[last], active]
+                ties[last] = -np.inf
+            value = float(ties[last])
+            if value < best_value:
+                best_value = value
+                best_side = members[int(active[last])].copy()
+            kept, merged = active[previous], active[last]
+            members[kept] |= members[merged]
+            weights[kept] += weights[merged]
+            weights[:, kept] = weights[kept]
+            weights[kept, kept] = 0.0
+            active = np.delete(active, last)
+        return best_side

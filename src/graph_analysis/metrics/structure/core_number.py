@@ -75,7 +75,7 @@ class CoreNumber:
                 if frontier.size < self.minimum_batch_size:
                     small_round_count += 1
                     if small_round_count * self.minimum_batch_size >= remaining_count:
-                        _peel_sequentially(neighbors, degrees, is_remaining, level, cores)
+                        self._peel_sequentially(neighbors, degrees, is_remaining, level, cores)
                         return cores
                 cores[frontier] = level
                 is_remaining[frontier] = False
@@ -113,49 +113,49 @@ class CoreNumber:
             raise ValueError(f"k must be non-negative, got {k}")
         return np.flatnonzero(self.compute(adjacency) >= k)
 
-
-def _peel_sequentially(
-    neighbors: SparseMatrix,
-    degrees: IndexArray,
-    is_remaining: BoolArray,
-    level: int,
-    cores: IndexArray,
-) -> None:
-    # Every node removed so far has a core number below or at ``level`` and every
-    # remaining one at least ``level``; for ``j > level`` the j-core lies among the
-    # remaining nodes, so their core numbers are ``level`` or their core numbers within
-    # the remaining subgraph, whichever is larger.
-    indptr: list[int] = neighbors.indptr.tolist()
-    indices: list[int] = neighbors.indices.tolist()
-    remaining: list[bool] = is_remaining.tolist()
-    degree: list[int] = degrees.tolist()
-    nodes = np.flatnonzero(is_remaining)
-    order: list[int] = nodes[np.argsort(degrees[nodes], kind="stable")].tolist()
-    position = [0] * len(degree)
-    for index, node in enumerate(order):
-        position[node] = index
-    bin_starts = [0] * (max(degree[node] for node in order) + 2)
-    for node in order:
-        bin_starts[degree[node] + 1] += 1
-    for value in range(1, len(bin_starts)):
-        bin_starts[value] += bin_starts[value - 1]
-    result: list[int] = []
-    for index in range(len(order)):
-        node = order[index]
-        node_degree = degree[node]
-        result.append(max(level, node_degree))
-        remaining[node] = False
-        for neighbor in indices[indptr[node] : indptr[node + 1]]:
-            neighbor_degree = degree[neighbor]
-            if not remaining[neighbor] or neighbor_degree <= node_degree:
-                continue
-            # Move the neighbor to the front of its bucket, then shrink the bucket by one.
-            front = bin_starts[neighbor_degree]
-            swapped = order[front]
-            neighbor_position = position[neighbor]
-            if swapped != neighbor:
-                order[front], order[neighbor_position] = neighbor, swapped
-                position[neighbor], position[swapped] = front, neighbor_position
-            bin_starts[neighbor_degree] = front + 1
-            degree[neighbor] = neighbor_degree - 1
-    cores[np.asarray(order, dtype=np.intp)] = np.asarray(result, dtype=np.intp)
+    @staticmethod
+    def _peel_sequentially(
+        neighbors: SparseMatrix,
+        degrees: IndexArray,
+        is_remaining: BoolArray,
+        level: int,
+        cores: IndexArray,
+    ) -> None:
+        # Every node removed so far has a core number below or at ``level`` and every
+        # remaining one at least ``level``; for ``j > level`` the j-core lies among the
+        # remaining nodes, so their core numbers are ``level`` or their core numbers within
+        # the remaining subgraph, whichever is larger.
+        indptr: list[int] = neighbors.indptr.tolist()
+        indices: list[int] = neighbors.indices.tolist()
+        remaining: list[bool] = is_remaining.tolist()
+        degree: list[int] = degrees.tolist()
+        nodes = np.flatnonzero(is_remaining)
+        order: list[int] = nodes[np.argsort(degrees[nodes], kind="stable")].tolist()
+        position = [0] * len(degree)
+        for index, node in enumerate(order):
+            position[node] = index
+        bin_starts = [0] * (max(degree[node] for node in order) + 2)
+        for node in order:
+            bin_starts[degree[node] + 1] += 1
+        for value in range(1, len(bin_starts)):
+            bin_starts[value] += bin_starts[value - 1]
+        result: list[int] = []
+        for index in range(len(order)):
+            node = order[index]
+            node_degree = degree[node]
+            result.append(max(level, node_degree))
+            remaining[node] = False
+            for neighbor in indices[indptr[node] : indptr[node + 1]]:
+                neighbor_degree = degree[neighbor]
+                if not remaining[neighbor] or neighbor_degree <= node_degree:
+                    continue
+                # Move the neighbor to the front of its bucket, then shrink the bucket by one.
+                front = bin_starts[neighbor_degree]
+                swapped = order[front]
+                neighbor_position = position[neighbor]
+                if swapped != neighbor:
+                    order[front], order[neighbor_position] = neighbor, swapped
+                    position[neighbor], position[swapped] = front, neighbor_position
+                bin_starts[neighbor_degree] = front + 1
+                degree[neighbor] = neighbor_degree - 1
+        cores[np.asarray(order, dtype=np.intp)] = np.asarray(result, dtype=np.intp)

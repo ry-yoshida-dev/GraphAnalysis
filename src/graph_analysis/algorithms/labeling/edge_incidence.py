@@ -46,7 +46,7 @@ class EdgeIncidence:
             np.zeros(node_count, dtype=np.bool_),
         )
 
-    def edges_of(self, nodes: IndexArray) -> IndexArray:
+    def edges_at(self, nodes: IndexArray) -> IndexArray:
         """Return the distinct edges at any of the nodes, in increasing order."""
         starts = self.offsets[nodes]
         lengths = self.offsets[nodes + 1] - starts

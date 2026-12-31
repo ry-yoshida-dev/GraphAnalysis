@@ -186,7 +186,7 @@ class AlphaExpansion:
         incidence: EdgeIncidence,
     ) -> float:
         """Return the energy change of switching nodes to a label, from their edges."""
-        edges = incidence.edges_of(nodes)
+        edges = incidence.edges_at(nodes)
         incidence.marks[nodes] = True
         first_labels, second_labels = labels[first[edges]], labels[second[edges]]
         before = terms.costs(edges, first_labels, second_labels)
@@ -224,7 +224,7 @@ class AlphaExpansion:
         count = len(nodes)
         index = incidence.index
         index[nodes] = np.arange(count, dtype=np.intp)
-        edges = incidence.edges_of(nodes)
+        edges = incidence.edges_at(nodes)
         edge_first, edge_second = first[edges], second[edges]
         first_index, second_index = index[edge_first], index[edge_second]
         index[nodes] = -1

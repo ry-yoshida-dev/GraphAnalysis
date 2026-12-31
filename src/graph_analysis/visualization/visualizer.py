@@ -99,11 +99,13 @@ class GraphVisualizer:
             finite, or a highlighted pair is not an edge.
         """
         # Everything is checked before a figure is opened.
-        placed = None if positions is None else _checked_positions(positions, adjacency.node_count)
-        colors = _checked_colors(node_colors, adjacency.node_count)
+        placed = (
+            None if positions is None else self._checked_positions(positions, adjacency.node_count)
+        )
+        colors = self._checked_colors(node_colors, adjacency.node_count)
         sizes = None
         if node_sizes is not None:
-            sizes = _node_values("node_sizes", node_sizes, adjacency.node_count)
+            sizes = self._node_values("node_sizes", node_sizes, adjacency.node_count)
             if not np.all(np.isfinite(sizes)):
                 raise ValueError("node_sizes must be finite")
         marked = Highlight.from_nodes([]) if highlight is None else highlight
@@ -124,29 +126,29 @@ class GraphVisualizer:
         axes.set_axis_off()
         return canvas
 
+    @staticmethod
+    def _checked_positions(positions: ArrayLike, node_count: int) -> Float64Array:
+        array = np.asarray(positions, dtype=np.float64)
+        if array.shape != (node_count, 2):
+            raise ValueError(f"positions must have shape ({node_count}, 2), got {array.shape}")
+        if not np.all(np.isfinite(array)):
+            raise ValueError("positions must be finite")
+        return array
 
-def _checked_positions(positions: ArrayLike, node_count: int) -> Float64Array:
-    array = np.asarray(positions, dtype=np.float64)
-    if array.shape != (node_count, 2):
-        raise ValueError(f"positions must have shape ({node_count}, 2), got {array.shape}")
-    if not np.all(np.isfinite(array)):
-        raise ValueError("positions must be finite")
-    return array
+    @staticmethod
+    def _checked_colors(
+        colors: ArrayLike | NodePartition | None, node_count: int
+    ) -> Float64Array | NodePartition | None:
+        if colors is None:
+            return None
+        if isinstance(colors, NodePartition):
+            colors.check_covers(node_count)
+            return colors
+        return GraphVisualizer._node_values("node_colors", colors, node_count)
 
-
-def _checked_colors(
-    colors: ArrayLike | NodePartition | None, node_count: int
-) -> Float64Array | NodePartition | None:
-    if colors is None:
-        return None
-    if isinstance(colors, NodePartition):
-        colors.check_covers(node_count)
-        return colors
-    return _node_values("node_colors", colors, node_count)
-
-
-def _node_values(name: str, values: ArrayLike, node_count: int) -> Float64Array:
-    array = np.asarray(values, dtype=np.float64)
-    if array.shape != (node_count,):
-        raise ValueError(f"{name} must have shape ({node_count},), got {array.shape}")
-    return array
+    @staticmethod
+    def _node_values(name: str, values: ArrayLike, node_count: int) -> Float64Array:
+        array = np.asarray(values, dtype=np.float64)
+        if array.shape != (node_count,):
+            raise ValueError(f"{name} must have shape ({node_count},), got {array.shape}")
+        return array

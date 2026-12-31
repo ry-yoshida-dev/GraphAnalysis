@@ -73,7 +73,7 @@ class TopologicalSorter:
             if frontier.size < self.minimum_batch_size:
                 small_level_count += 1
                 if small_level_count * self.minimum_batch_size >= unplaced_count:
-                    _place_sequentially(matrix, remaining, frontier, level, levels)
+                    self._place_sequentially(matrix, remaining, frontier, level, levels)
                     break
             levels[frontier] = level
             unplaced_count -= frontier.size
@@ -109,30 +109,30 @@ class TopologicalSorter:
         """
         return np.argsort(self.levels(adjacency), kind="stable")
 
-
-def _place_sequentially(
-    matrix: SparseMatrix,
-    remaining: IndexArray,
-    frontier: IndexArray,
-    level: int,
-    levels: IndexArray,
-) -> None:
-    # Kahn's algorithm one node at a time from the current frontier: a node is taken once
-    # all its predecessors are, so its level is final by then.
-    indptr: list[int] = matrix.indptr.tolist()
-    indices: list[int] = matrix.indices.tolist()
-    in_degree: list[int] = remaining.tolist()
-    level_of: list[int] = levels.tolist()
-    queue: list[int] = frontier.tolist()
-    for node in queue:
-        level_of[node] = level
-    for node in queue:
-        next_level = level_of[node] + 1
-        for target in indices[indptr[node] : indptr[node + 1]]:
-            if level_of[target] < next_level:
-                level_of[target] = next_level
-            in_degree[target] -= 1
-            if in_degree[target] == 0:
-                queue.append(target)
-    placed = np.asarray(queue, dtype=np.intp)
-    levels[placed] = np.asarray(level_of, dtype=np.intp)[placed]
+    @staticmethod
+    def _place_sequentially(
+        matrix: SparseMatrix,
+        remaining: IndexArray,
+        frontier: IndexArray,
+        level: int,
+        levels: IndexArray,
+    ) -> None:
+        # Kahn's algorithm one node at a time from the current frontier: a node is taken once
+        # all its predecessors are, so its level is final by then.
+        indptr: list[int] = matrix.indptr.tolist()
+        indices: list[int] = matrix.indices.tolist()
+        in_degree: list[int] = remaining.tolist()
+        level_of: list[int] = levels.tolist()
+        queue: list[int] = frontier.tolist()
+        for node in queue:
+            level_of[node] = level
+        for node in queue:
+            next_level = level_of[node] + 1
+            for target in indices[indptr[node] : indptr[node + 1]]:
+                if level_of[target] < next_level:
+                    level_of[target] = next_level
+                in_degree[target] -= 1
+                if in_degree[target] == 0:
+                    queue.append(target)
+        placed = np.asarray(queue, dtype=np.intp)
+        levels[placed] = np.asarray(level_of, dtype=np.intp)[placed]

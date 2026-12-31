@@ -98,13 +98,13 @@ class MaximumFlowSolver:
             value=int(result.flow_value),
             flow_matrix=positive_flow,
             is_source_side=is_source_side,
-            cut_edges=_cut_edges(adjacency, is_source_side),
+            cut_edges=self._cut_edges(adjacency, is_source_side),
         )
 
-
-def _cut_edges(
-    adjacency: AdjacencyMatrix, is_source_side: np.ndarray[tuple[int], np.dtype[np.bool_]]
-) -> EdgeList:
-    rows, columns = adjacency.row_and_column_indices()
-    is_cut = is_source_side[rows] & ~is_source_side[columns]
-    return EdgeList(rows[is_cut], columns[is_cut], adjacency.sparse.data[is_cut].copy())
+    @staticmethod
+    def _cut_edges(
+        adjacency: AdjacencyMatrix, is_source_side: np.ndarray[tuple[int], np.dtype[np.bool_]]
+    ) -> EdgeList:
+        rows, columns = adjacency.row_and_column_indices()
+        is_cut = is_source_side[rows] & ~is_source_side[columns]
+        return EdgeList(rows[is_cut], columns[is_cut], adjacency.sparse.data[is_cut].copy())

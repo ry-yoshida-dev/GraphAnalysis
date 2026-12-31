@@ -133,7 +133,7 @@ class EdgeDrawer:
         links = links[np.argsort(is_highlighted[links], kind="stable")]
         if loops.size > 0:
             nodes = edges.sources[loops]
-            _draw_loops(axes, positions[nodes], diameters[nodes], widths[loops], colors[loops])
+            self._draw_loops(axes, positions[nodes], diameters[nodes], widths[loops], colors[loops])
         selected = EdgeList(edges.sources[links], edges.targets[links], edges.weights[links])
         if not adjacency.is_symmetric:
             self._draw_arrows(axes, selected, positions, diameters, widths[links], colors[links])
@@ -193,26 +193,26 @@ class EdgeDrawer:
                 )
             )
 
-
-def _draw_loops(
-    axes: Axes,
-    centers: Float64Array,
-    diameters: Float64Array,
-    widths: Float64Array,
-    colors: Float64Array,
-) -> None:
-    # A ring touching the marker's origin hangs from the center of its node, which covers the
-    # upper part. A marker scales its farthest point to half the marker size.
-    ring = Path.circle(center=(0.0, -0.5), radius=0.5)
-    _ = axes.scatter(
-        centers[:, 0],
-        centers[:, 1],
-        s=(2.0 * LOOP_SIZE_RATIO * diameters) ** 2,
-        marker=MarkerStyle(ring),
-        facecolors="none",
-        edgecolors=[tuple(color) for color in colors.tolist()],
-        linewidths=widths.tolist(),
-        zorder=EDGE_ORDER,
-        # The limits follow the nodes, so a ring at the border would lose its lower part.
-        clip_on=False,
-    )
+    @staticmethod
+    def _draw_loops(
+        axes: Axes,
+        centers: Float64Array,
+        diameters: Float64Array,
+        widths: Float64Array,
+        colors: Float64Array,
+    ) -> None:
+        # A ring touching the marker's origin hangs from the center of its node, which covers the
+        # upper part. A marker scales its farthest point to half the marker size.
+        ring = Path.circle(center=(0.0, -0.5), radius=0.5)
+        _ = axes.scatter(
+            centers[:, 0],
+            centers[:, 1],
+            s=(2.0 * LOOP_SIZE_RATIO * diameters) ** 2,
+            marker=MarkerStyle(ring),
+            facecolors="none",
+            edgecolors=[tuple(color) for color in colors.tolist()],
+            linewidths=widths.tolist(),
+            zorder=EDGE_ORDER,
+            # The limits follow the nodes, so a ring at the border would lose its lower part.
+            clip_on=False,
+        )

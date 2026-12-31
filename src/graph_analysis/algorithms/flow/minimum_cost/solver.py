@@ -70,13 +70,13 @@ class MinimumCostFlowSolver:
         supplied = float(np.abs(supply_array).sum())
         if abs(float(supply_array.sum())) > RELATIVE_BALANCE_TOLERANCE * supplied:
             raise ValueError(f"supplies must add up to zero, got {supply_array.sum()}")
-        limits = _limits(costs, capacities)
+        limits = self._limits(costs, capacities)
         if costs.stored_count == 0:
             if supplied > 0.0:
                 raise ValueError("no flow meets the supplies: the graph has no edges")
             empty = coordinate_matrix([], [], [], costs.shape)
             return MinimumCostFlow(0.0, empty, np.zeros(costs.node_count))
-        flow, potentials = _cheapest_flow(costs, supply_array, limits)
+        flow, potentials = self._cheapest_flow(costs, supply_array, limits)
         is_positive = flow > 0.0
         rows, columns = costs.row_and_column_indices()
         return MinimumCostFlow(
@@ -87,50 +87,52 @@ class MinimumCostFlowSolver:
             potentials=potentials,
         )
 
+    @staticmethod
+    def _limits(costs: AdjacencyMatrix, capacities: AdjacencyMatrix | None) -> Float64Array:
+        if capacities is None:
+            return np.full(costs.stored_count, np.inf)
+        is_same_edges = (
+            capacities.shape == costs.shape
+            and np.array_equal(capacities.sparse.indptr, costs.sparse.indptr)
+            and np.array_equal(capacities.sparse.indices, costs.sparse.indices)
+        )
+        if not is_same_edges:
+            raise ValueError("capacities must be given for exactly the edges of costs")
+        if not capacities.is_nonnegative:
+            raise ValueError("capacities must be non-negative")
+        return np.asarray(capacities.sparse.data, dtype=np.float64)
 
-def _limits(costs: AdjacencyMatrix, capacities: AdjacencyMatrix | None) -> Float64Array:
-    if capacities is None:
-        return np.full(costs.stored_count, np.inf)
-    is_same_edges = (
-        capacities.shape == costs.shape
-        and np.array_equal(capacities.sparse.indptr, costs.sparse.indptr)
-        and np.array_equal(capacities.sparse.indices, costs.sparse.indices)
-    )
-    if not is_same_edges:
-        raise ValueError("capacities must be given for exactly the edges of costs")
-    if not capacities.is_nonnegative:
-        raise ValueError("capacities must be non-negative")
-    return np.asarray(capacities.sparse.data, dtype=np.float64)
-
-
-def _cheapest_flow(
-    costs: AdjacencyMatrix, supplies: Float64Array, limits: Float64Array
-) -> tuple[Float64Array, Float64Array]:
-    rows, columns = costs.row_and_column_indices()
-    edges = np.arange(costs.stored_count)
-    balance: SparseMatrix = csr_array(
-        (
-            np.concatenate([np.ones(edges.size), -np.ones(edges.size)]),
-            (np.concatenate([rows, columns]), np.concatenate([edges, edges])),
-        ),
-        shape=(costs.node_count, edges.size),
-    )
-    # HiGHS works to absolute tolerances, so amounts are scaled to about one.
-    finite_limits = limits[np.isfinite(limits)]
-    amount_scale = max(float(np.abs(supplies).max()), float(finite_limits.max(initial=0.0))) or 1.0
-    weights = np.asarray(costs.sparse.data, dtype=np.float64)
-    outcome = LinearProgram(
-        weights, limits / amount_scale, balance, supplies / amount_scale
-    ).minimize()
-    if outcome.status is LinearProgramStatus.INFEASIBLE:
-        raise ValueError("no flow meets the supplies within the capacities")
-    if outcome.status is LinearProgramStatus.UNBOUNDED:
-        raise ValueError("a cycle of negative cost has no capacity, so no flow is the cheapest")
-    flow = outcome.values * amount_scale
-    is_whole = np.array_equal(supplies, np.round(supplies)) and np.array_equal(
-        finite_limits, np.round(finite_limits)
-    )
-    if is_whole:
-        # The vertices of this polytope are whole; only rounding errors differ from them.
-        flow = np.round(flow)
-    return flow, -outcome.prices
+    @staticmethod
+    def _cheapest_flow(
+        costs: AdjacencyMatrix, supplies: Float64Array, limits: Float64Array
+    ) -> tuple[Float64Array, Float64Array]:
+        rows, columns = costs.row_and_column_indices()
+        edges = np.arange(costs.stored_count)
+        balance: SparseMatrix = csr_array(
+            (
+                np.concatenate([np.ones(edges.size), -np.ones(edges.size)]),
+                (np.concatenate([rows, columns]), np.concatenate([edges, edges])),
+            ),
+            shape=(costs.node_count, edges.size),
+        )
+        # HiGHS works to absolute tolerances, so amounts are scaled to about one.
+        finite_limits = limits[np.isfinite(limits)]
+        amount_scale = (
+            max(float(np.abs(supplies).max()), float(finite_limits.max(initial=0.0))) or 1.0
+        )
+        weights = np.asarray(costs.sparse.data, dtype=np.float64)
+        outcome = LinearProgram(
+            weights, limits / amount_scale, balance, supplies / amount_scale
+        ).minimize()
+        if outcome.status is LinearProgramStatus.INFEASIBLE:
+            raise ValueError("no flow meets the supplies within the capacities")
+        if outcome.status is LinearProgramStatus.UNBOUNDED:
+            raise ValueError("a cycle of negative cost has no capacity, so no flow is the cheapest")
+        flow = outcome.values * amount_scale
+        is_whole = np.array_equal(supplies, np.round(supplies)) and np.array_equal(
+            finite_limits, np.round(finite_limits)
+        )
+        if is_whole:
+            # The vertices of this polytope are whole; only rounding errors differ from them.
+            flow = np.round(flow)
+        return flow, -outcome.prices

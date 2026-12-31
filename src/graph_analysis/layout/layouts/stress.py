@@ -103,7 +103,7 @@ class StressLayout(Layout, method=LayoutMethod.STRESS):
         positions = self._initial_positions(distances)
         previous_stress = np.inf
         for _ in range(self.max_iterations):
-            lengths = _pairwise_lengths(positions)
+            lengths = self._pairwise_lengths(positions)
             stress = float((pair_weights * (lengths - distances) ** 2).sum())
             if previous_stress - stress <= self.tolerance * stress:
                 break
@@ -112,7 +112,7 @@ class StressLayout(Layout, method=LayoutMethod.STRESS):
             ratios = np.divide(inverse, lengths, out=np.zeros_like(lengths), where=lengths > 0.0)
             pulls = ratios.sum(axis=1)[:, np.newaxis] * positions - ratios @ positions
             positions = np.asarray(cho_solve(factor, pulls), dtype=np.float64)
-        return _along_principal_axes(positions)
+        return self._along_principal_axes(positions)
 
     def _initial_positions(self, distances: Float64Array) -> Float64Array:
         node_count = distances.shape[0]
@@ -124,15 +124,15 @@ class StressLayout(Layout, method=LayoutMethod.STRESS):
         offsets = np.random.default_rng(self.random_seed).normal(size=(node_count, 2))
         return np.asarray(scaled + JITTER * distances.mean() * offsets, dtype=np.float64)
 
+    @staticmethod
+    def _pairwise_lengths(positions: Float64Array) -> Float64Array:
+        x, y = positions[:, 0], positions[:, 1]
+        return np.asarray(np.hypot(x[:, np.newaxis] - x, y[:, np.newaxis] - y), dtype=np.float64)
 
-def _pairwise_lengths(positions: Float64Array) -> Float64Array:
-    x, y = positions[:, 0], positions[:, 1]
-    return np.asarray(np.hypot(x[:, np.newaxis] - x, y[:, np.newaxis] - y), dtype=np.float64)
-
-
-def _along_principal_axes(positions: Float64Array) -> Float64Array:
-    # Lay the longest extent along x, so that the result does not depend on an arbitrary
-    # rotation.
-    centered = positions - positions.mean(axis=0)
-    _, axes = np.linalg.eigh(centered.T @ centered)
-    return np.asarray(centered @ axes[:, ::-1], dtype=np.float64)
+    @staticmethod
+    def _along_principal_axes(positions: Float64Array) -> Float64Array:
+        # Lay the longest extent along x, so that the result does not depend on an arbitrary
+        # rotation.
+        centered = positions - positions.mean(axis=0)
+        _, axes = np.linalg.eigh(centered.T @ centered)
+        return np.asarray(centered @ axes[:, ::-1], dtype=np.float64)

@@ -64,34 +64,34 @@ class BipartiteLayout(Layout, method=LayoutMethod.BIPARTITE):
         if adjacency.node_count == 0:
             return np.zeros((0, 2), dtype=np.float64)
         undirected = adjacency.symmetrized()
-        is_right = _right_side(undirected)
+        is_right = self._right_side(undirected)
         left, right = np.flatnonzero(~is_right), np.flatnonzero(is_right)
         height = float(max(left.size, right.size))
         y = np.empty(adjacency.node_count, dtype=np.float64)
-        y[left], y[right] = _heights(left.size, height), _heights(right.size, height)
+        y[left], y[right] = self._heights(left.size, height), self._heights(right.size, height)
         neighbors = undirected.to_adjacency().sparse
         degrees = DegreeMatrix.from_adjacency(undirected).degrees
         for _ in range(self.iteration_count):
             for side in (right, left):
                 totals = np.asarray(neighbors @ y, dtype=np.float64)
                 means = np.divide(totals, degrees, out=y.copy(), where=degrees > 0.0)
-                y[side[np.argsort(-means[side], kind="stable")]] = _heights(side.size, height)
+                y[side[np.argsort(-means[side], kind="stable")]] = self._heights(side.size, height)
         x = np.where(is_right, height * self.aspect_ratio, 0.0)
         return np.column_stack([x, y])
 
+    @staticmethod
+    def _right_side(adjacency: AdjacencyMatrix) -> BoolArray:
+        # Sides alternate with the number of edges from any one node of the component.
+        labels = ComponentFinder().find(adjacency).labels
+        first_nodes = np.unique(labels, return_index=True)[1]
+        hops = NearestSourceFinder(is_weighted=False).find(adjacency, first_nodes).distances
+        is_right = np.asarray(hops % 2 == 1, dtype=np.bool_)
+        edges = adjacency.edges()
+        if np.any(is_right[edges.sources] == is_right[edges.targets]):
+            raise ValueError("the graph has an odd cycle, so it is not bipartite")
+        return is_right
 
-def _right_side(adjacency: AdjacencyMatrix) -> BoolArray:
-    # Sides alternate with the number of edges from any one node of the component.
-    labels = ComponentFinder().find(adjacency).labels
-    first_nodes = np.unique(labels, return_index=True)[1]
-    hops = NearestSourceFinder(is_weighted=False).find(adjacency, first_nodes).distances
-    is_right = np.asarray(hops % 2 == 1, dtype=np.bool_)
-    edges = adjacency.edges()
-    if np.any(is_right[edges.sources] == is_right[edges.targets]):
-        raise ValueError("the graph has an odd cycle, so it is not bipartite")
-    return is_right
-
-
-def _heights(count: int, height: float) -> Float64Array:
-    # Evenly spread from the top, with half a step free at both ends.
-    return height * (1.0 - (np.arange(count) + 0.5) / max(count, 1))
+    @staticmethod
+    def _heights(count: int, height: float) -> Float64Array:
+        # Evenly spread from the top, with half a step free at both ends.
+        return height * (1.0 - (np.arange(count) + 0.5) / max(count, 1))

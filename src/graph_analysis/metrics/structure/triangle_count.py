@@ -74,7 +74,7 @@ class TriangleCount:
         in_degrees = np.diff(downward.indptr).astype(np.int64)
         wedge_counts = (in_degrees * out_degrees).astype(np.float64)
         counts = np.zeros(node_count, dtype=np.int64)
-        bounds = _block_bounds(wedge_counts, self.max_block_wedge_count)
+        bounds = self._block_bounds(wedge_counts, self.max_block_wedge_count)
         for start, stop in zip(bounds[:-1], bounds[1:], strict=True):
             middles = start + np.flatnonzero(wedge_counts[start:stop] > 0.0)
             if middles.size == 0:
@@ -114,15 +114,15 @@ class TriangleCount:
         """
         return int(self.compute(adjacency).sum()) // 3
 
-
-def _block_bounds(wedge_counts: Float64Array, budget: int) -> list[int]:
-    # Greedy node blocks whose wedge counts sum to at most the budget.
-    bounds = [0]
-    cumulative = np.cumsum(wedge_counts)
-    size = wedge_counts.size
-    while bounds[-1] < size:
-        start = bounds[-1]
-        offset = cumulative[start - 1] if start > 0 else 0.0
-        stop = int(np.searchsorted(cumulative, offset + budget, side="right"))
-        bounds.append(max(stop, start + 1))
-    return bounds
+    @staticmethod
+    def _block_bounds(wedge_counts: Float64Array, budget: int) -> list[int]:
+        # Greedy node blocks whose wedge counts sum to at most the budget.
+        bounds = [0]
+        cumulative = np.cumsum(wedge_counts)
+        size = wedge_counts.size
+        while bounds[-1] < size:
+            start = bounds[-1]
+            offset = cumulative[start - 1] if start > 0 else 0.0
+            stop = int(np.searchsorted(cumulative, offset + budget, side="right"))
+            bounds.append(max(stop, start + 1))
+        return bounds

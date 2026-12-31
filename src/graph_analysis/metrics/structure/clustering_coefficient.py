@@ -49,7 +49,7 @@ class ClusteringCoefficient:
             If the graph is directed.
         """
         triangles = self.triangle_count.compute(adjacency).astype(np.float64)
-        pairs = _neighbor_pairs(adjacency)
+        pairs = self._neighbor_pairs(adjacency)
         return np.divide(triangles, pairs, out=np.zeros_like(triangles), where=pairs > 0.0)
 
     def average(self, adjacency: AdjacencyMatrix) -> float:
@@ -94,11 +94,11 @@ class ClusteringCoefficient:
             If the graph is directed.
         """
         triangles = float(self.triangle_count.compute(adjacency).sum())
-        pairs = float(_neighbor_pairs(adjacency).sum())
+        pairs = float(self._neighbor_pairs(adjacency).sum())
         return triangles / pairs if pairs > 0.0 else 0.0
 
-
-def _neighbor_pairs(adjacency: AdjacencyMatrix) -> Float64Array:
-    # Called after the triangle count, which refuses directed graphs.
-    degrees = np.diff(adjacency.to_adjacency().without_self_loops().sparse.indptr)
-    return np.asarray(degrees * (degrees - 1) / 2.0, dtype=np.float64)
+    @staticmethod
+    def _neighbor_pairs(adjacency: AdjacencyMatrix) -> Float64Array:
+        # Called after the triangle count, which refuses directed graphs.
+        degrees = np.diff(adjacency.to_adjacency().without_self_loops().sparse.indptr)
+        return np.asarray(degrees * (degrees - 1) / 2.0, dtype=np.float64)

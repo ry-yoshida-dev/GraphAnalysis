@@ -54,7 +54,7 @@ class Highlight:
         Highlight
             The highlight.
         """
-        return cls(_indices(nodes), _indices([]), _indices([]))
+        return cls(cls._indices(nodes), cls._indices([]), cls._indices([]))
 
     @classmethod
     def from_path(cls, path: ArrayLike) -> Highlight:
@@ -71,7 +71,7 @@ class Highlight:
         Highlight
             The highlight.
         """
-        nodes = _indices(path)
+        nodes = cls._indices(path)
         return cls(nodes, nodes[:-1], nodes[1:])
 
     @classmethod
@@ -91,7 +91,7 @@ class Highlight:
         Highlight
             The highlight.
         """
-        return cls(_indices([] if nodes is None else nodes), edges.sources, edges.targets)
+        return cls(cls._indices([] if nodes is None else nodes), edges.sources, edges.targets)
 
     @classmethod
     def from_cut(cls, adjacency: AdjacencyMatrix, is_source_side: BoolArray) -> Highlight:
@@ -124,7 +124,7 @@ class Highlight:
         edges = adjacency.edges()
         starts, ends = is_source_side[edges.sources], is_source_side[edges.targets]
         is_cut = starts & ~ends if not adjacency.is_symmetric else starts != ends
-        return cls(_indices([]), edges.sources[is_cut], edges.targets[is_cut])
+        return cls(cls._indices([]), edges.sources[is_cut], edges.targets[is_cut])
 
     def node_mask(self, adjacency: AdjacencyMatrix) -> BoolArray:
         """
@@ -184,9 +184,9 @@ class Highlight:
         keys = edges.sources.astype(np.int64) * count + edges.targets
         return np.isin(keys, sources.astype(np.int64) * count + targets)
 
-
-def _indices(nodes: ArrayLike) -> IndexArray:
-    array = np.asarray(nodes)
-    if array.size > 0 and not np.issubdtype(array.dtype, np.integer):
-        raise ValueError(f"nodes must be integer indices, got dtype {array.dtype}")
-    return array.astype(np.intp)
+    @staticmethod
+    def _indices(nodes: ArrayLike) -> IndexArray:
+        array = np.asarray(nodes)
+        if array.size > 0 and not np.issubdtype(array.dtype, np.integer):
+            raise ValueError(f"nodes must be integer indices, got dtype {array.dtype}")
+        return array.astype(np.intp)

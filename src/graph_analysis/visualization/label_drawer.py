@@ -95,15 +95,15 @@ class LabelDrawer:
                 textcoords="offset points",
                 color=self.color,
                 fontsize=self.font_size,
-                ha=_side(right, "left", "right"),
-                va=_side(up, "bottom", "top"),
+                ha=self._side(right, "left", "right"),
+                va=self._side(up, "bottom", "top"),
                 path_effects=outline,
                 zorder=LABEL_ORDER,
             )
 
-
-def _side[S: str](share: float, positive: S, negative: S) -> S | Literal["center"]:
-    # The edge of the text that faces the node.
-    if abs(share) < CENTERED_SHARE:
-        return "center"
-    return positive if share > 0.0 else negative
+    @staticmethod
+    def _side[S: str](share: float, positive: S, negative: S) -> S | Literal["center"]:
+        # The edge of the text that faces the node.
+        if abs(share) < CENTERED_SHARE:
+            return "center"
+        return positive if share > 0.0 else negative
