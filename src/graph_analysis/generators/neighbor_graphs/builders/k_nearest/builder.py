@@ -13,7 +13,6 @@ from ...builder import NeighborGraphBuilder
 from ...edge_weights.weighter import EdgeWeighter
 from ...method import NeighborGraphMethod
 from ...minkowski_distance import MinkowskiDistance
-from ...point_array import point_array
 from .relation import NeighborRelation
 
 
@@ -72,7 +71,7 @@ class KNearestNeighborGraphBuilder(NeighborGraphBuilder, method=NeighborGraphMet
         ValueError
             If the points are malformed or not more numerous than ``neighbor_count``.
         """
-        array = point_array(points)
+        array = self._validate_points(points)
         node_count = int(array.shape[0])
         if self.neighbor_count >= node_count:
             raise ValueError(

@@ -12,7 +12,8 @@ from .....matrix.edges.direction import EdgeDirection
 from .....matrix.matrices.adjacency import AdjacencyMatrix
 from ...graph_model import GraphModel
 from ...method import GraphModelMethod
-from ...pair_sampling import sampled_pair_indices, sampled_pairs_within, validated_node_count
+from ...node_pairs import NodePairs
+from ...pair_sampler import PairSampler
 from .node_block import NodeBlock
 
 
@@ -48,7 +49,7 @@ class StochasticBlockGraphModel(GraphModel, method=GraphModelMethod.STOCHASTIC_B
         )
         ParameterValidator.require_instances(EdgeDirection, direction=self.direction)
         ParameterValidator.require_seeds(random_seed=self.random_seed)
-        validated_node_count(sum(self.block_sizes))
+        self._validate_node_count(sum(self.block_sizes))
         block_count = len(self.node_blocks)
         if any(len(block.edge_probabilities) != block_count for block in self.node_blocks):
             raise ValueError(f"every block needs one edge probability per block, {block_count}")
@@ -148,7 +149,7 @@ class StochasticBlockGraphModel(GraphModel, method=GraphModelMethod.STOCHASTIC_B
         AdjacencyMatrix
             The graph.
         """
-        rng = np.random.default_rng(self.random_seed)
+        sampler = PairSampler(np.random.default_rng(self.random_seed))
         starts = np.concatenate([[0], np.cumsum(self.block_sizes)]).astype(np.int64)
         all_rows: list[Int64Array] = []
         all_columns: list[Int64Array] = []
@@ -159,10 +160,11 @@ class StochasticBlockGraphModel(GraphModel, method=GraphModelMethod.STOCHASTIC_B
                     continue
                 probability = self.edge_probabilities[source_block][target_block]
                 if source_block != target_block:
-                    indices = sampled_pair_indices(source_size * target_size, probability, rng)
+                    indices = sampler.sample(source_size * target_size, probability)
                     rows, columns = np.divmod(indices, max(target_size, 1))
                 else:
-                    rows, columns = sampled_pairs_within(source_size, probability, is_directed, rng)
+                    pairs = NodePairs(source_size, is_directed)
+                    rows, columns = pairs.locate(sampler.sample(pairs.count, probability))
                 all_rows.append(rows + starts[source_block])
                 all_columns.append(columns + starts[target_block])
         node_count = int(starts[-1])

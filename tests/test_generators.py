@@ -17,19 +17,18 @@ from graph_analysis.generators import (
     RadiusNeighborGraphBuilder,
     StochasticBlockGraphModel,
 )
-from graph_analysis.generators.random_graphs.pair_sampling import (
-    off_diagonal_pairs,
-    sampled_pair_indices,
-    upper_triangle_pairs,
-)
+from graph_analysis.generators.random_graphs.node_pairs import NodePairs
+from graph_analysis.generators.random_graphs.pair_sampler import PairSampler
 
 
 @pytest.mark.parametrize("size", [2, 3, 7, 50])
 def test_pair_index_maps_enumerate_every_pair(size: int) -> None:
-    rows, columns = upper_triangle_pairs(np.arange(size * (size - 1) // 2, dtype=np.int64), size)
+    unordered = NodePairs(size, is_directed=False)
+    rows, columns = unordered.locate(np.arange(unordered.count, dtype=np.int64))
     expected = [(i, j) for i in range(size) for j in range(i + 1, size)]
     assert list(zip(rows.tolist(), columns.tolist(), strict=True)) == expected
-    rows, columns = off_diagonal_pairs(np.arange(size * (size - 1), dtype=np.int64), size)
+    ordered = NodePairs(size, is_directed=True)
+    rows, columns = ordered.locate(np.arange(ordered.count, dtype=np.int64))
     expected = [(i, j) for i in range(size) for j in range(size) if i != j]
     assert list(zip(rows.tolist(), columns.tolist(), strict=True)) == expected
 
@@ -38,7 +37,7 @@ def test_upper_triangle_map_at_scale() -> None:
     size = 10**7
     last = size * (size - 1) // 2 - 1
     indices = np.array([0, size - 2, size - 1, last], dtype=np.int64)
-    rows, columns = upper_triangle_pairs(indices, size)
+    rows, columns = NodePairs(size, is_directed=False).locate(indices)
     assert rows.tolist() == [0, 0, 1, size - 2]
     assert columns.tolist() == [1, size - 1, 2, size - 1]
 
@@ -136,7 +135,7 @@ def test_upper_triangle_map_at_the_end_of_huge_ranges() -> None:
     size = 10**9
     pair_count = size * (size - 1) // 2
     indices = np.arange(pair_count - 200_000, pair_count, dtype=np.int64)
-    rows, columns = upper_triangle_pairs(indices, size)
+    rows, columns = NodePairs(size, is_directed=False).locate(indices)
     assert np.all(rows < columns)
     assert np.all(columns < size)
     offsets = rows * (2 * size - rows - 1) // 2
@@ -145,8 +144,7 @@ def test_upper_triangle_map_at_the_end_of_huge_ranges() -> None:
 
 @pytest.mark.parametrize("probability", [0.001, 0.3, 0.7, 1.0])
 def test_sampled_pairs_are_distinct_and_dense_draws_work(probability: float) -> None:
-    rng = np.random.default_rng(42)
-    indices = sampled_pair_indices(100_000, probability, rng)
+    indices = PairSampler(np.random.default_rng(42)).sample(100_000, probability)
     assert np.all(np.diff(indices) > 0)
     assert indices.size == 0 or (indices[0] >= 0 and indices[-1] < 100_000)
     expected = 100_000 * probability

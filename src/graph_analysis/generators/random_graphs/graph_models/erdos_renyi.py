@@ -9,7 +9,8 @@ from ....matrix.edges.direction import EdgeDirection
 from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ..graph_model import GraphModel
 from ..method import GraphModelMethod
-from ..pair_sampling import sampled_pairs_within, validated_node_count
+from ..node_pairs import NodePairs
+from ..pair_sampler import PairSampler
 
 
 @dataclass(frozen=True)
@@ -42,7 +43,7 @@ class ErdosRenyiGraphModel(GraphModel, method=GraphModelMethod.ERDOS_RENYI):
         ParameterValidator.require_real_numbers(edge_probability=self.edge_probability)
         ParameterValidator.require_instances(EdgeDirection, direction=self.direction)
         ParameterValidator.require_seeds(random_seed=self.random_seed)
-        validated_node_count(self.node_count)
+        self._validate_node_count(self.node_count)
         if not 0.0 <= self.edge_probability <= 1.0:
             raise ValueError(f"edge_probability must lie in [0, 1], got {self.edge_probability}")
 
@@ -55,9 +56,7 @@ class ErdosRenyiGraphModel(GraphModel, method=GraphModelMethod.ERDOS_RENYI):
         AdjacencyMatrix
             The graph.
         """
-        rng = np.random.default_rng(self.random_seed)
-        size = self.node_count
-        rows, columns = sampled_pairs_within(
-            size, self.edge_probability, self.direction.is_directed, rng
-        )
-        return AdjacencyMatrix.from_edges(size, rows, columns, direction=self.direction)
+        sampler = PairSampler(np.random.default_rng(self.random_seed))
+        pairs = NodePairs(self.node_count, self.direction.is_directed)
+        rows, columns = pairs.locate(sampler.sample(pairs.count, self.edge_probability))
+        return AdjacencyMatrix.from_edges(self.node_count, rows, columns, direction=self.direction)

@@ -13,7 +13,6 @@ from ..builder import NeighborGraphBuilder
 from ..edge_weights.weighter import EdgeWeighter
 from ..method import NeighborGraphMethod
 from ..minkowski_distance import MinkowskiDistance
-from ..point_array import point_array
 
 
 @dataclass(frozen=True)
@@ -67,7 +66,7 @@ class RadiusNeighborGraphBuilder(NeighborGraphBuilder, method=NeighborGraphMetho
         ValueError
             If the points are malformed.
         """
-        array = point_array(points)
+        array = self._validate_points(points)
         pairs = KDTree(array).query_pairs(self.radius, p=self.distance.order, output_type="ndarray")
         pair_array = np.asarray(pairs, dtype=np.int64).reshape(-1, 2)
         distances = self.distance.between(array[pair_array[:, 0]], array[pair_array[:, 1]])
