@@ -13,7 +13,7 @@ from ...matrix.matrices.adjacency import AdjacencyMatrix
 from ...matrix.matrices.weight import WeightMatrix
 from ..path.nearest_source import NearestSourceFinder
 from ..spanning_tree import SpanningForestFinder
-from .dreyfus_wagner import lightest_tree_edges
+from .dreyfus_wagner import DreyfusWagnerSearch
 from .method import SteinerTreeMethod
 
 
@@ -71,96 +71,102 @@ class SteinerTreeSolver:
             raise ValueError("the terminals are not connected")
         match self.method:
             case SteinerTreeMethod.MEHLHORN:
-                sources, targets = _mehlhorn_edges(adjacency, terminal_nodes)
+                sources, targets = self._mehlhorn_edges(adjacency, terminal_nodes)
             case SteinerTreeMethod.DREYFUS_WAGNER:
-                sources, targets = lightest_tree_edges(adjacency, terminal_nodes)
-        return _pruned_tree(adjacency, terminal_nodes, sources, targets)
+                search = DreyfusWagnerSearch(adjacency, terminal_nodes)
+                sources, targets = search.lightest_tree_edges()
+        return self._pruned_tree(adjacency, terminal_nodes, sources, targets)
 
-
-def _mehlhorn_edges(
-    adjacency: AdjacencyMatrix, terminals: IndexArray
-) -> tuple[IndexArray, IndexArray]:
-    # Every node belongs to its nearest terminal. An edge between two such regions gives a path
-    # between their terminals, and the minimum spanning tree of these paths is close to the
-    # lightest tree.
-    regions = NearestSourceFinder().find(adjacency, terminals)
-    edges = adjacency.edges()
-    first, second = regions.nearest_sources[edges.sources], regions.nearest_sources[edges.targets]
-    is_between = first != second
-    sources, targets = edges.sources[is_between], edges.targets[is_between]
-    lows = np.minimum(first, second)[is_between]
-    highs = np.maximum(first, second)[is_between]
-    lengths = regions.distances[sources] + edges.weights[is_between] + regions.distances[targets]
-    bridges = (
-        SpanningForestFinder()
-        .find(
-            WeightMatrix.from_edges(
-                adjacency.node_count,
-                lows,
-                highs,
-                lengths,
-                EdgeDirection.UNDIRECTED,
-                EdgeMergeRule.MINIMUM,
+    @staticmethod
+    def _mehlhorn_edges(
+        adjacency: AdjacencyMatrix, terminals: IndexArray
+    ) -> tuple[IndexArray, IndexArray]:
+        # Every node belongs to its nearest terminal. An edge between two such regions gives a path
+        # between their terminals, and the minimum spanning tree of these paths is close to the
+        # lightest tree.
+        regions = NearestSourceFinder().find(adjacency, terminals)
+        edges = adjacency.edges()
+        first, second = (
+            regions.nearest_sources[edges.sources],
+            regions.nearest_sources[edges.targets],
+        )
+        is_between = first != second
+        sources, targets = edges.sources[is_between], edges.targets[is_between]
+        lows = np.minimum(first, second)[is_between]
+        highs = np.maximum(first, second)[is_between]
+        lengths = (
+            regions.distances[sources] + edges.weights[is_between] + regions.distances[targets]
+        )
+        bridges = (
+            SpanningForestFinder()
+            .find(
+                WeightMatrix.from_edges(
+                    adjacency.node_count,
+                    lows,
+                    highs,
+                    lengths,
+                    EdgeDirection.UNDIRECTED,
+                    EdgeMergeRule.MINIMUM,
+                )
             )
+            .edges()
         )
-        .edges()
-    )
-    # The first edge that attains the length of each chosen pair.
-    order = np.lexsort((lengths, highs, lows))
-    keys = lows[order].astype(np.int64) * adjacency.node_count + highs[order]
-    chosen = order[
-        np.searchsorted(
-            keys, bridges.sources.astype(np.int64) * adjacency.node_count + bridges.targets
+        # The first edge that attains the length of each chosen pair.
+        order = np.lexsort((lengths, highs, lows))
+        keys = lows[order].astype(np.int64) * adjacency.node_count + highs[order]
+        chosen = order[
+            np.searchsorted(
+                keys, bridges.sources.astype(np.int64) * adjacency.node_count + bridges.targets
+            )
+        ]
+        ends = np.concatenate([sources[chosen], targets[chosen]])
+        path_sources: list[int] = []
+        path_targets: list[int] = []
+        is_walked = np.zeros(adjacency.node_count, dtype=np.bool_)
+        for end in ends.tolist():
+            node = end
+            while regions.predecessors[node] >= 0 and not is_walked[node]:
+                is_walked[node] = True
+                previous = int(regions.predecessors[node])
+                path_sources.append(previous)
+                path_targets.append(node)
+                node = previous
+        return (
+            np.concatenate([sources[chosen], np.array(path_sources, dtype=np.intp)]),
+            np.concatenate([targets[chosen], np.array(path_targets, dtype=np.intp)]),
         )
-    ]
-    ends = np.concatenate([sources[chosen], targets[chosen]])
-    path_sources: list[int] = []
-    path_targets: list[int] = []
-    is_walked = np.zeros(adjacency.node_count, dtype=np.bool_)
-    for end in ends.tolist():
-        node = end
-        while regions.predecessors[node] >= 0 and not is_walked[node]:
-            is_walked[node] = True
-            previous = int(regions.predecessors[node])
-            path_sources.append(previous)
-            path_targets.append(node)
-            node = previous
-    return (
-        np.concatenate([sources[chosen], np.array(path_sources, dtype=np.intp)]),
-        np.concatenate([targets[chosen], np.array(path_targets, dtype=np.intp)]),
-    )
 
-
-def _pruned_tree(
-    adjacency: AdjacencyMatrix, terminals: IndexArray, sources: IndexArray, targets: IndexArray
-) -> WeightMatrix:
-    # Paths may overlap, so a spanning tree of their edges is taken, and branches that end at a
-    # node which is no terminal are cut off.
-    union = WeightMatrix.from_edges(
-        adjacency.node_count,
-        sources,
-        targets,
-        adjacency.entries(sources, targets),
-        EdgeDirection.UNDIRECTED,
-        EdgeMergeRule.MINIMUM,
-        labels=adjacency.labels,
-    )
-    edges = SpanningForestFinder().find(union).edges()
-    is_terminal = np.zeros(adjacency.node_count, dtype=np.bool_)
-    is_terminal[terminals] = True
-    is_kept = np.ones(edges.edge_count, dtype=np.bool_)
-    while True:
-        ends = np.concatenate([edges.sources[is_kept], edges.targets[is_kept]])
-        is_dead_end = (np.bincount(ends, minlength=adjacency.node_count) == 1) & ~is_terminal
-        is_cut = is_kept & (is_dead_end[edges.sources] | is_dead_end[edges.targets])
-        if not np.any(is_cut):
-            break
-        is_kept &= ~is_cut
-    return WeightMatrix.from_edges(
-        adjacency.node_count,
-        edges.sources[is_kept],
-        edges.targets[is_kept],
-        edges.weights[is_kept],
-        EdgeDirection.UNDIRECTED,
-        labels=adjacency.labels,
-    )
+    @staticmethod
+    def _pruned_tree(
+        adjacency: AdjacencyMatrix, terminals: IndexArray, sources: IndexArray, targets: IndexArray
+    ) -> WeightMatrix:
+        # Paths may overlap, so a spanning tree of their edges is taken, and branches that end at a
+        # node which is no terminal are cut off.
+        union = WeightMatrix.from_edges(
+            adjacency.node_count,
+            sources,
+            targets,
+            adjacency.entries(sources, targets),
+            EdgeDirection.UNDIRECTED,
+            EdgeMergeRule.MINIMUM,
+            labels=adjacency.labels,
+        )
+        edges = SpanningForestFinder().find(union).edges()
+        is_terminal = np.zeros(adjacency.node_count, dtype=np.bool_)
+        is_terminal[terminals] = True
+        is_kept = np.ones(edges.edge_count, dtype=np.bool_)
+        while True:
+            ends = np.concatenate([edges.sources[is_kept], edges.targets[is_kept]])
+            is_dead_end = (np.bincount(ends, minlength=adjacency.node_count) == 1) & ~is_terminal
+            is_cut = is_kept & (is_dead_end[edges.sources] | is_dead_end[edges.targets])
+            if not np.any(is_cut):
+                break
+            is_kept &= ~is_cut
+        return WeightMatrix.from_edges(
+            adjacency.node_count,
+            edges.sources[is_kept],
+            edges.targets[is_kept],
+            edges.weights[is_kept],
+            EdgeDirection.UNDIRECTED,
+            labels=adjacency.labels,
+        )

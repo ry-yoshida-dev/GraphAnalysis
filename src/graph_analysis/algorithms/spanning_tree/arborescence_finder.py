@@ -8,7 +8,7 @@ from scipy.sparse import csgraph
 
 from ...matrix.matrices.adjacency import AdjacencyMatrix
 from ...matrix.matrices.weight import WeightMatrix
-from .cycle_contraction import lightest_entering_edges
+from .cycle_contraction import CycleContraction
 from .objective import SpanningTreeObjective
 
 
@@ -63,7 +63,8 @@ class ArborescenceFinder:
         weights = np.asarray(adjacency.sparse.data, dtype=np.float64)
         if self.objective is SpanningTreeObjective.MAXIMUM:
             weights = -weights
-        chosen = lightest_entering_edges(sources, targets, weights, adjacency.node_count, root)
+        contraction = CycleContraction(sources, targets, weights, adjacency.node_count)
+        chosen = contraction.lightest_entering_edges(root)
         return WeightMatrix.from_edges(
             adjacency.node_count,
             sources[chosen],

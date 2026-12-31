@@ -9,7 +9,7 @@ from parameter_validator import ParameterValidator
 from scipy.optimize import LinearConstraint
 
 from ...matrix.matrices.adjacency import AdjacencyMatrix
-from ..clique.edge_cover import clique_edge_cover
+from ..clique.edge_cover import CliqueEdgeCover
 from ..mathematical_program import BinaryProgram
 
 
@@ -73,7 +73,7 @@ class IndependentSetSolver:
         )
         if weights.shape != (node_count,) or not np.all(np.isfinite(weights)):
             raise ValueError(f"node_weights must be {node_count} finite numbers, one per node")
-        cliques = clique_edge_cover(adjacency.without_self_loops())
+        cliques = CliqueEdgeCover.from_adjacency(adjacency.without_self_loops()).members
         if cliques.shape[0] == 0:
             return np.flatnonzero(weights > 0.0)
         program = BinaryProgram(-weights, [LinearConstraint(cliques, -np.inf, 1.0)])

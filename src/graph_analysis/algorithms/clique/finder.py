@@ -49,7 +49,7 @@ class MaximumCliqueFinder:
         neighbors = [
             indices[pointers[node] : pointers[node + 1]] for node in range(adjacency.node_count)
         ]
-        order = _degeneracy_order(neighbors)
+        order = self._degeneracy_order(neighbors)
         places = [0] * len(order)
         for place, node in enumerate(order):
             places[node] = place
@@ -64,27 +64,27 @@ class MaximumCliqueFinder:
                 best = [node, *clique]
         return np.array(sorted(best), dtype=np.intp)
 
-
-def _degeneracy_order(neighbors: list[list[int]]) -> list[int]:
-    # Repeatedly takes a node with the fewest neighbors left, from buckets by degree.
-    degrees = [len(adjacent) for adjacent in neighbors]
-    buckets: list[list[int]] = [[] for _ in range(max(degrees) + 1)]
-    for node, degree in enumerate(degrees):
-        buckets[degree].append(node)
-    is_taken = [False] * len(neighbors)
-    order: list[int] = []
-    lowest = 0
-    while len(order) < len(neighbors):
-        while not buckets[lowest]:
-            lowest += 1
-        node = buckets[lowest].pop()
-        if is_taken[node] or degrees[node] != lowest:
-            continue
-        is_taken[node] = True
-        order.append(node)
-        for other in neighbors[node]:
-            if not is_taken[other]:
-                degrees[other] -= 1
-                buckets[degrees[other]].append(other)
-        lowest = max(lowest - 1, 0)
-    return order
+    @staticmethod
+    def _degeneracy_order(neighbors: list[list[int]]) -> list[int]:
+        # Repeatedly takes a node with the fewest neighbors left, from buckets by degree.
+        degrees = [len(adjacent) for adjacent in neighbors]
+        buckets: list[list[int]] = [[] for _ in range(max(degrees) + 1)]
+        for node, degree in enumerate(degrees):
+            buckets[degree].append(node)
+        is_taken = [False] * len(neighbors)
+        order: list[int] = []
+        lowest = 0
+        while len(order) < len(neighbors):
+            while not buckets[lowest]:
+                lowest += 1
+            node = buckets[lowest].pop()
+            if is_taken[node] or degrees[node] != lowest:
+                continue
+            is_taken[node] = True
+            order.append(node)
+            for other in neighbors[node]:
+                if not is_taken[other]:
+                    degrees[other] -= 1
+                    buckets[degrees[other]].append(other)
+            lowest = max(lowest - 1, 0)
+        return order
