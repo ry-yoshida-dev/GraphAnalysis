@@ -11,7 +11,6 @@ from scipy.sparse.linalg import lobpcg
 from .....matrix.type_alias import SparseMatrix
 from ...decomposition import SpectralDecomposition
 from ...spectrum_end import SpectrumEnd
-from ..count_validation import validated_count
 from ..eigen_solver import EigenSolver
 from ..method import EigenSolverMethod
 
@@ -97,7 +96,7 @@ class LobpcgEigenSolver(EigenSolver, method=EigenSolverMethod.LOBPCG):
             If an eigenpair's residual norm still exceeds the tolerance after
             ``max_iterations``.
         """
-        size = validated_count(matrix, count, matrix.shape[0] // MINIMUM_SIZE_PER_EIGENPAIR)
+        size = self._validate_count(matrix, count, matrix.shape[0] // MINIMUM_SIZE_PER_EIGENPAIR)
         start = np.random.default_rng(self.random_seed).standard_normal((size, count))
         preconditioner = None
         if self.is_jacobi_preconditioned:

@@ -1,18 +1,18 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
 from parameter_validator import ParameterValidator
+from scipy.sparse import csgraph
 from scipy.sparse.linalg import eigsh
 
 from ......matrix.type_alias import SparseMatrix
 from ....decomposition import SpectralDecomposition
 from ....spectrum_end import SpectrumEnd
-from ...count_validation import validated_count
 from ...eigen_solver import EigenSolver
 from ...method import EigenSolverMethod
-from .factorization_fill import is_factorization_affordable
 from .transform import SpectralTransform
 
 
@@ -122,7 +122,7 @@ class ArpackEigenSolver(EigenSolver, method=EigenSolverMethod.ARPACK):
         scipy.sparse.linalg.ArpackNoConvergence
             If the iteration does not converge within ``max_iterations``.
         """
-        size = validated_count(matrix, count, matrix.shape[0] - 1)
+        size = self._validate_count(matrix, count, matrix.shape[0] - 1)
         if self.lanczos_vector_count is not None and not (
             count < self.lanczos_vector_count <= size
         ):
@@ -163,8 +163,31 @@ class ArpackEigenSolver(EigenSolver, method=EigenSolverMethod.ARPACK):
     def _is_shift_inverted(self, matrix: SparseMatrix) -> bool:
         match self.spectral_transform:
             case SpectralTransform.AUTO:
-                return is_factorization_affordable(matrix, self.fill_ratio_limit)
+                return self._is_factorization_affordable(matrix)
             case SpectralTransform.NONE:
                 return False
             case SpectralTransform.SHIFT_INVERT:
                 return True
+
+    def _is_factorization_affordable(self, matrix: SparseMatrix) -> bool:
+        # A two-dimensional mesh, whose profile grows as ``N^1.5``, stays within this budget at
+        # every size, while an expander, whose profile grows as ``N^2``, exceeds it once ``N`` is
+        # a few hundred.
+        size = matrix.shape[0]
+        budget = self.fill_ratio_limit * max(matrix.nnz, size) * math.sqrt(size)
+        return self._estimated_fill(matrix) <= budget
+
+    @staticmethod
+    def _estimated_fill(matrix: SparseMatrix) -> int:
+        # Bounds the nonzeros of a sparse factorization in ``O(N + M)``: the profile under the
+        # reverse Cuthill-McKee ordering, the number of entries between each row's first nonzero
+        # and its diagonal, contains every fill-in of a factorization in that order.
+        order = csgraph.reverse_cuthill_mckee(matrix, symmetric_mode=True)
+        position = np.empty_like(order)
+        position[order] = np.arange(order.size, dtype=order.dtype)
+        coordinates = matrix.tocoo()
+        rows = position[coordinates.row]
+        columns = position[coordinates.col]
+        first = np.arange(order.size)
+        np.minimum.at(first, rows, columns)
+        return int(np.sum(np.arange(order.size) - first)) + order.size

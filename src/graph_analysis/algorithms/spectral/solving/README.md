@@ -12,4 +12,3 @@ Eigen solvers for symmetric graph matrices. `EigenSolverConfig` builds the solve
 | [eigen_solvers/](eigen_solvers/README.md) | Automatic, dense, ARPACK and LOBPCG solvers |
 | [method.py](method.py) | `EigenSolverMethod`, the solver choice |
 | [config.py](config.py) | `EigenSolverConfig`, the method and its parameters |
-| [count_validation.py](count_validation.py) | Checks an eigenpair count against a solver's limit |

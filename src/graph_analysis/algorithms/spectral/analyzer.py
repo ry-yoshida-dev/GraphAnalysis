@@ -76,7 +76,7 @@ class SpectralAnalyzer:
         ValueError
             If the graph is directed or ``count`` is out of range for the solver.
         """
-        _require_undirected(adjacency)
+        self._require_undirected(adjacency)
         is_random_walk = self.normalization is LaplacianNormalization.RANDOM_WALK
         normalization = LaplacianNormalization.SYMMETRIC if is_random_walk else self.normalization
         laplacian = LaplacianMatrix.from_adjacency(
@@ -119,7 +119,7 @@ class SpectralAnalyzer:
         ValueError
             If the graph is directed or ``count`` is out of range for the solver.
         """
-        _require_undirected(adjacency)
+        self._require_undirected(adjacency)
         matrix = adjacency.sparse if self.is_weighted else adjacency.to_adjacency().sparse
         return self.solver.build().solve(matrix, count, end)
 
@@ -208,9 +208,9 @@ class SpectralAnalyzer:
             raise ValueError(f"the Fiedler pair needs at least 2 nodes, got {adjacency.node_count}")
         return self.laplacian_spectrum(adjacency, FIEDLER_INDEX + 1)
 
-
-def _require_undirected(adjacency: AdjacencyMatrix) -> None:
-    if not adjacency.is_symmetric:
-        raise ValueError(
-            "spectral analysis needs a symmetric matrix; call symmetrized() on the graph"
-        )
+    @staticmethod
+    def _require_undirected(adjacency: AdjacencyMatrix) -> None:
+        if not adjacency.is_symmetric:
+            raise ValueError(
+                "spectral analysis needs a symmetric matrix; call symmetrized() on the graph"
+            )

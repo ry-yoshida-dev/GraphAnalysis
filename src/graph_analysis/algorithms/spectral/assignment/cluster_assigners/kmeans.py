@@ -86,7 +86,7 @@ class KMeansClusterAssigner(ClusterAssigner, method=ClusterAssignmentMethod.KMEA
     ) -> Float64Array:
         centers = np.empty((cluster_count, points.shape[1]), dtype=np.float64)
         centers[0] = points[rng.integers(points.shape[0])]
-        closest = _squared_distances(points, centers[0])
+        closest = self._squared_distances(points, centers[0])
         for index in range(1, cluster_count):
             total = float(closest.sum())
             # Every point already coincides with a center: any choice is as good.
@@ -99,7 +99,7 @@ class KMeansClusterAssigner(ClusterAssigner, method=ClusterAssignmentMethod.KMEA
                 )
             )
             centers[index] = points[chosen]
-            closest = np.minimum(closest, _squared_distances(points, centers[index]))
+            closest = np.minimum(closest, self._squared_distances(points, centers[index]))
         return centers
 
     def _lloyd(self, points: Float64Array, centers: Float64Array) -> tuple[IndexArray, float]:
@@ -130,7 +130,7 @@ class KMeansClusterAssigner(ClusterAssigner, method=ClusterAssignmentMethod.KMEA
                 break
         return labels.astype(np.intp), float(distances.sum())
 
-
-def _squared_distances(points: Float64Array, center: Float64Array) -> Float64Array:
-    difference: Float64Array = points - center
-    return np.asarray(np.einsum("ij,ij->i", difference, difference), dtype=np.float64)
+    @staticmethod
+    def _squared_distances(points: Float64Array, center: Float64Array) -> Float64Array:
+        difference: Float64Array = points - center
+        return np.asarray(np.einsum("ij,ij->i", difference, difference), dtype=np.float64)

@@ -8,6 +8,5 @@ Implicitly restarted Lanczos from ARPACK, with shift-invert mode for the smalles
 
 | Component | Description |
 |---|---|
-| [solver.py](solver.py) | `ArpackEigenSolver`, the solver |
+| [solver.py](solver.py) | `ArpackEigenSolver`, the solver, which estimates the fill of a factorization to decide `SpectralTransform.AUTO` |
 | [transform.py](transform.py) | `SpectralTransform`, plain Lanczos or shift-invert |
-| [factorization_fill.py](factorization_fill.py) | Estimated fill of a sparse factorization, which decides `SpectralTransform.AUTO` |

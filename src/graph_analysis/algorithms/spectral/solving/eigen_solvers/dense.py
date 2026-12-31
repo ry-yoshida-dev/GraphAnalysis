@@ -7,7 +7,6 @@ from scipy.linalg import eigh
 from .....matrix.type_alias import SparseMatrix
 from ...decomposition import SpectralDecomposition
 from ...spectrum_end import SpectrumEnd
-from ..count_validation import validated_count
 from ..eigen_solver import EigenSolver
 from ..method import EigenSolverMethod
 
@@ -52,7 +51,7 @@ class DenseEigenSolver(EigenSolver, method=EigenSolverMethod.DENSE):
         ValueError
             If ``count`` is out of range.
         """
-        size = validated_count(matrix, count, count)
+        size = self._validate_count(matrix, count, count)
         match end:
             case SpectrumEnd.SMALLEST:
                 subset = (0, count - 1)
