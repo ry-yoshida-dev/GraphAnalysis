@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -7,16 +7,16 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-24T05:49:08.798121Z"
+exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
+array-type = false
 color = false
-matplotlib-utilities = false
 dataclass-initializer = false
 dictconfig-handler = false
+matplotlib-utilities = false
 parameter-validator = false
-array-type = false
 
 [[package]]
 name = "array-type"
@@ -307,7 +307,7 @@ wheels = [
 
 [[package]]
 name = "graph-analysis"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "array-type" },
