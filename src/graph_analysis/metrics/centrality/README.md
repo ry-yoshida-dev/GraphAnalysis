@@ -14,4 +14,4 @@ Node centrality behind the `Centrality` interface. `CentralityConfig` builds the
 | [config.py](config.py) | `CentralityConfig`, the measure and its parameters |
 | [linear_system/](linear_system/README.md) | `LinearSystemSolver`, solves `x = c M x + b` for PageRank and Katz |
 | [scaling.py](scaling.py) | `CentralityScaling`, how a score vector is scaled |
-| [spectral_radius.py](spectral_radius.py) | Spectral radius and the nodes on cycles, for Katz and eigenvector centrality |
+| [cyclic_core.py](cyclic_core.py) | `CyclicCore`, the nodes on cycles and the spectral radius they set, for Katz and eigenvector centrality |

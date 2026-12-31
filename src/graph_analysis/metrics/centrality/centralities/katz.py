@@ -9,10 +9,10 @@ from parameter_validator import ParameterValidator
 from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ....matrix.type_alias import SparseMatrix
 from ..centrality import Centrality
+from ..cyclic_core import CyclicCore
 from ..linear_system.solver import LinearSystemSolver
 from ..method import CentralityMethod
 from ..scaling import CentralityScaling
-from ..spectral_radius import perron_root_bounds, spectral_radius
 
 
 @dataclass(frozen=True)
@@ -97,11 +97,11 @@ class KatzCentrality(Centrality, method=CentralityMethod.KATZ):
         is_proof_needed = False
         if self.is_convergence_checked:
             if is_nonnegative:
-                lower, upper = perron_root_bounds(operator)
+                lower, upper = CyclicCore(operator).spectral_radius_bounds()
                 self._check_radius(lower)
                 is_proof_needed = self.attenuation * upper >= 1.0
             else:
-                self._check_radius(spectral_radius(operator))
+                self._check_radius(CyclicCore(operator).spectral_radius())
         offset = np.full(adjacency.node_count, self.bias, dtype=np.float64)
         scores = self.solver.solve(operator, self.attenuation, offset)
         if is_proof_needed:

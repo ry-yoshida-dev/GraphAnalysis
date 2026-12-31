@@ -22,7 +22,7 @@ from graph_analysis.metrics import (
     LinearSystemSolver,
     PageRankCentrality,
 )
-from graph_analysis.metrics.centrality.spectral_radius import perron_root_bounds
+from graph_analysis.metrics.centrality.cyclic_core import CyclicCore
 
 from .conftest import random_graph
 from .networkx_reference import NetworkxReference
@@ -179,14 +179,14 @@ def test_katz_refuses_divergence_on_a_signed_graph() -> None:
 
 
 @pytest.mark.parametrize("seed", [40, 41, 42])
-def test_perron_root_bounds_bracket_the_spectral_radius(seed: int) -> None:
+def test_bounds_bracket_the_spectral_radius(seed: int) -> None:
     graph = random_graph(60, 150, EdgeDirection.DIRECTED, seed=seed)
     matrix = graph.sparse
     radius = float(np.max(np.abs(np.linalg.eigvals(matrix.toarray()))))
     for count in (0, 4, 32):
-        lower, upper = perron_root_bounds(matrix, count)
+        lower, upper = CyclicCore(matrix).spectral_radius_bounds(count)
         assert lower - 1e-12 <= radius <= upper + 1e-12
-    lower, upper = perron_root_bounds(matrix)
+    lower, upper = CyclicCore(matrix).spectral_radius_bounds()
     assert upper - lower < 0.5 * radius
 
 

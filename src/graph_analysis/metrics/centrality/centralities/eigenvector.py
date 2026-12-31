@@ -10,9 +10,9 @@ from scipy.sparse.linalg import eigs, eigsh
 from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ....matrix.type_alias import SparseMatrix
 from ..centrality import Centrality
+from ..cyclic_core import CyclicCore
 from ..method import CentralityMethod
 from ..scaling import CentralityScaling
-from ..spectral_radius import cyclic_nodes
 
 # ARPACK's Arnoldi mode computes fewer eigenpairs than the matrix size minus one, and two
 # are computed to check uniqueness; smaller graphs go dense.
@@ -107,7 +107,7 @@ class EigenvectorCentrality(Centrality, method=CentralityMethod.EIGENVECTOR):
         matrix = adjacency.sparse if self.is_weighted else adjacency.to_adjacency().sparse
         operator = matrix.T.tocsr()
         # Without a cycle of nonzero weights the Perron eigenvalue is zero.
-        if cyclic_nodes(operator).size == 0:
+        if CyclicCore(operator).nodes.size == 0:
             return np.zeros(adjacency.node_count, dtype=np.float64)
         values, vector = self._dominant_eigenpairs(operator, not adjacency.is_symmetric)
         if values.size > 1 and values[0] - values[1] <= self.degeneracy_tolerance * abs(values[0]):
