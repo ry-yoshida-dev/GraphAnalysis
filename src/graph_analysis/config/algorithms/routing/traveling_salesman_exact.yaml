@@ -1,0 +1,10 @@
+optimizer:
+  method: integer_program
+  parameters:
+    heuristic:
+      perturbations_per_stop: 10
+      neighbor_count: 10
+      random_seed: 0
+    time_limit_seconds: null
+is_closed: true
+is_revisit_allowed: false

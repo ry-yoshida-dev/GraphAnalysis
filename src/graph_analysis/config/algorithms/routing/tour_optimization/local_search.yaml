@@ -1,0 +1,5 @@
+method: local_search
+parameters:
+  perturbations_per_stop: 10
+  neighbor_count: 10
+  random_seed: 0
