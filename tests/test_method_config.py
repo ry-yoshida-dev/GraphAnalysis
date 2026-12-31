@@ -21,6 +21,8 @@ from graph_analysis.algorithms import (
     LobpcgEigenSolver,
     SpectralClustering,
     SpectralTransform,
+    TourOptimizationMethod,
+    TourOptimizerConfig,
 )
 from graph_analysis.generators import (
     ErdosRenyiGraphModel,
@@ -51,6 +53,7 @@ FAMILIES: list[tuple[type[MethodConfig[Enum, object]], type[Enum]]] = [
     (CommunityDetectionConfig, CommunityDetectionMethod),  # type: ignore[list-item]
     (EigenSolverConfig, EigenSolverMethod),  # type: ignore[list-item]
     (ClusterAssignmentConfig, ClusterAssignmentMethod),  # type: ignore[list-item]
+    (TourOptimizerConfig, TourOptimizationMethod),  # type: ignore[list-item]
     (BetweennessSolverConfig, BetweennessSolverMethod),  # type: ignore[list-item]
     (CentralityConfig, CentralityMethod),  # type: ignore[list-item]
     (NeighborGraphConfig, NeighborGraphMethod),  # type: ignore[list-item]

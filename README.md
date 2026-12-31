@@ -21,7 +21,7 @@ Each algorithm is a frozen dataclass configured by its fields, which check their
 | Package | Contents |
 |---|---|
 | [matrix/](src/graph_analysis/matrix/README.md) | The `*Matrix` classes, how edges enter them, and node labels |
-| [algorithms/](src/graph_analysis/algorithms/README.md) | Shortest and K shortest paths, traversal, topological order, components, bridges and articulation points, spanning forests, maximum flow and minimum cut, labeling by alpha-expansion with Potts or custom pairwise costs, bipartite matching, community detection (Leiden, Louvain), spectra and spectral clustering |
+| [algorithms/](src/graph_analysis/algorithms/README.md) | Shortest, K shortest and longest paths, traveling salesman tours, Eulerian trails and route inspection, traversal, topological order, components, bridges and articulation points, spanning forests, arborescences and Steiner trees, maximum flow, minimum cost flow and minimum cuts, labeling by alpha-expansion with Potts or custom pairwise costs, bipartite and general matching, coloring, cliques and independent sets, community detection (Leiden, Louvain), spectra and spectral clustering |
 | [metrics/](src/graph_analysis/metrics/README.md) | Degree, PageRank, eigenvector, Katz, closeness and betweenness centrality; triangles, clustering coefficients and core numbers; modularity |
 | [generators/](src/graph_analysis/generators/README.md) | k-nearest-neighbor and radius graphs of point clouds; Erdos-Renyi, stochastic block and Barabasi-Albert models |
 | [layout/](src/graph_analysis/layout/README.md) | Node coordinates for drawing: stress, force-directed, spectral, circular, layered and bipartite |
@@ -138,6 +138,33 @@ points = np.concatenate([rng.normal(0.0, 1.0, (500, 3)), rng.normal(8.0, 1.0, (5
 builder = KNearestNeighborGraphBuilder(8, weighter=EdgeWeighter(EdgeWeighting.GAUSSIAN))
 clusters = SpectralClustering(cluster_count=2).fit(builder.build(points))
 print(np.bincount(clusters))  # [500 500]
+```
+
+Plan a round trip, exactly or on a road map where places may be passed twice:
+
+```python
+import numpy as np
+
+from graph_analysis import WeightMatrix
+from graph_analysis.algorithms import (
+    IntegerProgramTourOptimizer,
+    TourOptimizerConfig,
+    TravelingSalesmanSolver,
+)
+
+places = np.random.default_rng(0).uniform(0.0, 10.0, (50, 2))
+distances = np.linalg.norm(places[:, None] - places[None], axis=2)
+complete = WeightMatrix.from_dense(distances, non_edge_value=0.0)
+tour = TravelingSalesmanSolver().solve(complete)  # local search, no proof
+exact = TourOptimizerConfig.of(IntegerProgramTourOptimizer())
+shortest = TravelingSalesmanSolver(exact).solve(complete)
+print(tour.length, shortest.length, shortest.is_optimal)  # 57.90... 57.90... True
+
+# Continues the flight example above: from Tokyo to three cities, ending anywhere.
+trip = TravelingSalesmanSolver(is_closed=False, is_revisit_allowed=True)
+visits = trip.solve(graph, labels.indices(["HND", "ITM", "CTS", "FUK"]), start=labels.index("HND"))
+print(labels.labels_of(visits.route), visits.length)
+# ['HND', 'ITM', 'FUK', 'CTS'] 2380.0
 ```
 
 Draw a graph and what was found in it:

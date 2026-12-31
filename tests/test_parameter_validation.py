@@ -10,13 +10,19 @@ from graph_analysis.algorithms import (
     AlphaExpansion,
     ArpackEigenSolver,
     ComponentFinder,
+    GeneralMatcher,
+    IndependentSetSolver,
+    IntegerProgramTourOptimizer,
     KMeansClusterAssigner,
     LeidenCommunityDetector,
     LobpcgEigenSolver,
+    LocalSearchTourOptimizer,
     LouvainCommunityDetector,
+    NodeColorer,
     ShortestPathFinder,
     SpectralClustering,
     TopologicalSorter,
+    TravelingSalesmanSolver,
 )
 from graph_analysis.conversion import IgraphConverter
 from graph_analysis.generators import (
@@ -74,6 +80,16 @@ INVALID_SETTINGS: dict[str, tuple[Callable[[], object], type[Exception]]] = {
     "zero diameter": (lambda: NodeDrawer(diameter=0.0), ValueError),
     "string color map": (lambda: NodeDrawer(value_color_map="viridis"), TypeError),  # type: ignore[arg-type]
     "zero font size": (lambda: LabelDrawer(font_size=0.0), ValueError),
+    "negative perturbations": (lambda: LocalSearchTourOptimizer(-1), ValueError),
+    "zero neighbors": (lambda: LocalSearchTourOptimizer(neighbor_count=0), ValueError),
+    "zero time limit of tours": (
+        lambda: IntegerProgramTourOptimizer(time_limit_seconds=0.0),
+        ValueError,
+    ),
+    "number as closed": (lambda: TravelingSalesmanSolver(is_closed=1), TypeError),  # type: ignore[arg-type]
+    "string objective": (lambda: GeneralMatcher("maximum_weight"), TypeError),  # type: ignore[arg-type]
+    "NaN time limit of sets": (lambda: IndependentSetSolver(math.nan), ValueError),
+    "zero time limit of colors": (lambda: NodeColorer(time_limit_seconds=0.0), ValueError),
     "string direction": (
         lambda: ErdosRenyiGraphModel(10, 0.5, direction="directed"),  # type: ignore[arg-type]
         TypeError,

@@ -1,4 +1,4 @@
-"""Graph theory on sparse matrices: paths, components, spectra, centrality, flows, and matchings."""
+"""Graph theory on sparse matrices: paths, tours, components, spectra, centrality and flows."""
 
 from .matrix import (
     AdjacencyMatrix,

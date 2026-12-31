@@ -10,11 +10,16 @@ YAML presets holding every parameter at its default, one per usage mode, in fold
 |---|---|---|
 | [algorithms/community/](./algorithms/community) | `leiden`, `louvain` | `CommunityDetectionConfig` |
 | [algorithms/connectivity/](./algorithms/connectivity) | `biconnectivity`, `components` | `BiconnectivityFinder`, `ComponentFinder` |
-| [algorithms/flow/](./algorithms/flow) | `maximum_flow`, `terminal_cut` | `MaximumFlowSolver`, `TerminalCutSolver` |
+| [algorithms/flow/](./algorithms/flow) | `global_cut`, `maximum_flow`, `terminal_cut` | `GlobalCutSolver`, `MaximumFlowSolver`, `TerminalCutSolver` |
+| [algorithms/coloring/](./algorithms/coloring) | `node_coloring` | `NodeColorer` |
+| [algorithms/independent_set/](./algorithms/independent_set) | `independent_set` | `IndependentSetSolver` |
 | [algorithms/labeling/](./algorithms/labeling) | `alpha_expansion` | `AlphaExpansion` |
-| [algorithms/matching/](./algorithms/matching) | `bipartite_matching` | `BipartiteMatcher` |
-| [algorithms/path/](./algorithms/path) | `k_shortest`, `nearest_source`, `shortest` | `KShortestPathFinder`, `NearestSourceFinder`, `ShortestPathFinder` |
-| [algorithms/spanning_tree/](./algorithms/spanning_tree) | `spanning_forest` | `SpanningForestFinder` |
+| [algorithms/matching/](./algorithms/matching) | `bipartite_matching`, `general_matching` | `BipartiteMatcher`, `GeneralMatcher` |
+| [algorithms/path/](./algorithms/path) | `k_shortest`, `longest`, `nearest_source`, `shortest` | `KShortestPathFinder`, `LongestPathFinder`, `NearestSourceFinder`, `ShortestPathFinder` |
+| [algorithms/routing/](./algorithms/routing) | `route_inspection`, `traveling_salesman`, `traveling_salesman_exact` | `RouteInspectionSolver`, `TravelingSalesmanSolver` |
+| [algorithms/routing/tour_optimization/](./algorithms/routing/tour_optimization) | `integer_program`, `local_search` | `TourOptimizerConfig` |
+| [algorithms/spanning_tree/](./algorithms/spanning_tree) | `arborescence`, `spanning_forest` | `ArborescenceFinder`, `SpanningForestFinder` |
+| [algorithms/steiner_tree/](./algorithms/steiner_tree) | `steiner_tree` | `SteinerTreeSolver` |
 | [algorithms/spectral/](./algorithms/spectral) | `analyzer`, `clustering` | `SpectralAnalyzer`, `SpectralClustering` |
 | [algorithms/spectral/assignment/](./algorithms/spectral/assignment) | `discretization`, `kmeans` | `ClusterAssignmentConfig` |
 | [algorithms/spectral/solving/](./algorithms/spectral/solving) | `arpack`, `automatic`, `dense`, `lobpcg` | `EigenSolverConfig` |

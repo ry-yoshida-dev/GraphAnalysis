@@ -2,7 +2,7 @@
 
 ## Overview
 
-Unit tests. Results are checked against NetworkX, SciPy and closed-form values.
+Unit tests. Results are checked against NetworkX, SciPy, closed-form values and brute force on small graphs.
 
 ## Components
 
@@ -10,13 +10,20 @@ Unit tests. Results are checked against NetworkX, SciPy and closed-form values.
 |---|---|
 | [conftest.py](conftest.py) | Random graph builder and the direction fixture |
 | [networkx_reference.py](networkx_reference.py) | `NetworkxReference`, NetworkX results used as references; basedpyright relaxes its unknown-type checks, since the NetworkX stubs are incomplete |
+| [random_cases.py](random_cases.py) | Small random graphs for comparisons with brute force |
 | [test_matrix.py](test_matrix.py) | The `*Matrix` classes: construction, merging and derivation |
-| [test_path.py](test_path.py) | Shortest, nearest-source and K shortest paths |
+| [test_path.py](test_path.py) | Shortest, nearest-source, K shortest and longest paths |
 | [test_traversal.py](test_traversal.py) | Traversal, topological order, components, bridges and articulation points |
 | [test_spanning_tree.py](test_spanning_tree.py) | Spanning forests |
 | [test_spectral.py](test_spectral.py) | Eigen solvers, spectral analysis and clustering |
 | [test_centrality.py](test_centrality.py) | Centrality metrics |
 | [test_flow_matching.py](test_flow_matching.py) | Maximum flow and bipartite matching |
+| [test_traveling_salesman.py](test_traveling_salesman.py) | Traveling salesman tours |
+| [test_edge_routes.py](test_edge_routes.py) | Eulerian trails and route inspection |
+| [test_cost_flow_cut.py](test_cost_flow_cut.py) | Minimum cost flow and global minimum cut |
+| [test_general_matching.py](test_general_matching.py) | Matchings of any graph |
+| [test_optimal_trees.py](test_optimal_trees.py) | Arborescences and Steiner trees |
+| [test_node_subsets.py](test_node_subsets.py) | Cliques, independent sets and colorings |
 | [test_labeling.py](test_labeling.py) | Terminal cuts and alpha-expansion against brute force |
 | [test_conversion.py](test_conversion.py) | igraph and NetworkX conversion |
 | [test_community.py](test_community.py) | Community detection, modularity and node partitions |

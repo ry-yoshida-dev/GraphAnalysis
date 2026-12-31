@@ -1,3 +1,8 @@
+from .clique import MaximumCliqueFinder
+from .coloring import (
+    NodeColorer,
+    NodeColoringMethod,
+)
 from .community import (
     CommunityDetectionConfig,
     CommunityDetectionMethod,
@@ -14,12 +19,18 @@ from .connectivity import (
     ConnectionType,
 )
 from .flow import (
+    GlobalCut,
+    GlobalCutMethod,
+    GlobalCutSolver,
     MaximumFlow,
     MaximumFlowMethod,
     MaximumFlowSolver,
+    MinimumCostFlow,
+    MinimumCostFlowSolver,
     TerminalCut,
     TerminalCutSolver,
 )
+from .independent_set import IndependentSetSolver
 from .labeling import (
     AlphaExpansion,
     LabelCosts,
@@ -31,10 +42,16 @@ from .matching import (
     BipartiteMatcher,
     BipartiteMatching,
     BipartiteMatchingObjective,
+    GeneralMatcher,
+    GeneralMatching,
+    GeneralMatchingMethod,
+    GeneralMatchingObjective,
 )
 from .node_partition import NodePartition
 from .path import (
     KShortestPathFinder,
+    LongestPathFinder,
+    LongestPaths,
     NearestSourceFinder,
     NearestSources,
     RankedPaths,
@@ -42,7 +59,20 @@ from .path import (
     ShortestPathMethod,
     ShortestPaths,
 )
+from .routing import (
+    EulerianTrailFinder,
+    InspectionRoute,
+    IntegerProgramTourOptimizer,
+    LocalSearchTourOptimizer,
+    RouteInspectionSolver,
+    Tour,
+    TourOptimizationMethod,
+    TourOptimizer,
+    TourOptimizerConfig,
+    TravelingSalesmanSolver,
+)
 from .spanning_tree import (
+    ArborescenceFinder,
     SpanningForestFinder,
     SpanningTreeObjective,
 )
@@ -65,6 +95,10 @@ from .spectral import (
     SpectralTransform,
     SpectrumEnd,
 )
+from .steiner_tree import (
+    SteinerTreeMethod,
+    SteinerTreeSolver,
+)
 from .traversal import (
     GraphTraverser,
     TopologicalSorter,
@@ -75,6 +109,7 @@ from .traversal import (
 __all__ = [
     "NodePartition",
     "AlphaExpansion",
+    "ArborescenceFinder",
     "ArpackEigenSolver",
     "AutomaticEigenSolver",
     "Biconnectivity",
@@ -96,7 +131,18 @@ __all__ = [
     "EigenSolver",
     "EigenSolverConfig",
     "EigenSolverMethod",
+    "EulerianTrailFinder",
+    "GeneralMatcher",
+    "GeneralMatching",
+    "GeneralMatchingMethod",
+    "GeneralMatchingObjective",
+    "GlobalCut",
+    "GlobalCutMethod",
+    "GlobalCutSolver",
     "GraphTraverser",
+    "IndependentSetSolver",
+    "InspectionRoute",
+    "IntegerProgramTourOptimizer",
     "KMeansClusterAssigner",
     "KShortestPathFinder",
     "LabelCosts",
@@ -104,15 +150,24 @@ __all__ = [
     "LeidenCommunityDetector",
     "LeidenObjective",
     "LobpcgEigenSolver",
+    "LocalSearchTourOptimizer",
+    "LongestPathFinder",
+    "LongestPaths",
     "LouvainCommunityDetector",
+    "MaximumCliqueFinder",
     "MaximumFlow",
     "MaximumFlowMethod",
     "MaximumFlowSolver",
+    "MinimumCostFlow",
+    "MinimumCostFlowSolver",
     "NearestSourceFinder",
     "NearestSources",
+    "NodeColorer",
+    "NodeColoringMethod",
     "PairwiseCost",
     "PottsCost",
     "RankedPaths",
+    "RouteInspectionSolver",
     "ShortestPathFinder",
     "ShortestPathMethod",
     "ShortestPaths",
@@ -123,9 +178,16 @@ __all__ = [
     "SpectralDecomposition",
     "SpectralTransform",
     "SpectrumEnd",
+    "SteinerTreeMethod",
+    "SteinerTreeSolver",
     "TerminalCut",
     "TerminalCutSolver",
     "TopologicalSorter",
+    "Tour",
+    "TourOptimizationMethod",
+    "TourOptimizer",
+    "TourOptimizerConfig",
+    "TravelingSalesmanSolver",
     "Traversal",
     "TraversalOrder",
 ]
