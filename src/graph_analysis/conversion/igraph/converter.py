@@ -5,10 +5,10 @@ from dataclasses import dataclass
 import numpy as np
 from parameter_validator import ParameterValidator
 
-from ..igraph_api import IgraphGraph, import_igraph
-from ..matrix.edges.direction import EdgeDirection
-from ..matrix.matrices.adjacency import AdjacencyMatrix
-from ..matrix.matrices.weight import WeightMatrix
+from ...matrix.edges.direction import EdgeDirection
+from ...matrix.matrices.adjacency import AdjacencyMatrix
+from ...matrix.matrices.weight import WeightMatrix
+from .api import IgraphGraph, import_igraph
 
 
 @dataclass(frozen=True)

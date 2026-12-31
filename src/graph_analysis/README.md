@@ -15,7 +15,6 @@ The package root. Matrices and `NodeLabels` are importable from here; algorithms
 | [conversion/](conversion/README.md) | Conversion to and from python-igraph and NetworkX |
 | [layout/](layout/README.md) | Node coordinates for drawing |
 | [visualization/](visualization/README.md) | Drawing graphs and results; needs the `visualization` extra |
-| [igraph_api/](igraph_api/README.md) | The import, seeding and types of python-igraph, for the code that calls it |
 | [config/](config/README.md) | YAML presets with every parameter at its default, mirroring the code |
 | [method_config.py](method_config.py) | `MethodConfig`, an algorithm chosen by method with its parameters, as written in a config section |
 | [method_registry.py](method_registry.py) | `MethodRegistry`, the implementations of one family of algorithms by method |

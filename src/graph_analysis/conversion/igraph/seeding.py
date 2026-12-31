@@ -4,7 +4,7 @@ import random
 from collections.abc import Generator
 from contextlib import contextmanager
 
-from .module import import_igraph
+from .api import import_igraph
 
 
 @contextmanager

@@ -7,7 +7,7 @@ from array_type import Float64Array
 from parameter_validator import ParameterValidator
 
 from ...conversion import IgraphConverter
-from ...igraph_api import seeded_igraph
+from ...conversion.igraph import seeded_igraph
 from ...matrix.matrices.adjacency import AdjacencyMatrix
 from ..layout import Layout
 from ..method import LayoutMethod
