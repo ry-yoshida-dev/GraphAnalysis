@@ -54,7 +54,7 @@ class SpanningForestFinder:
         ------
         ValueError
             If the graph is directed: its optimal spanning structure is an arborescence,
-            which this does not compute.
+            which :class:`ArborescenceFinder` computes.
         """
         if not adjacency.is_symmetric:
             raise ValueError(
