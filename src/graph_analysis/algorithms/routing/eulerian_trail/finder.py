@@ -7,7 +7,7 @@ from array_type import IndexArray
 from scipy.sparse import csgraph
 
 from ....matrix.matrices.adjacency import AdjacencyMatrix
-from .hierholzer import edge_trail
+from .multigraph import Multigraph
 
 
 @dataclass(frozen=True)
@@ -71,4 +71,4 @@ class EulerianTrailFinder:
             start = int(starts[0])
         elif start not in starts:
             raise ValueError(f"no trail that uses every edge once starts at node {start}")
-        return edge_trail(node_count, edges.sources, edges.targets, is_directed, start)
+        return Multigraph(node_count, edges.sources, edges.targets, is_directed).walk(start)

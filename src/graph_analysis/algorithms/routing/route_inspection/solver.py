@@ -13,7 +13,7 @@ from ....matrix.matrices.weight import WeightMatrix
 from ...flow.minimum_cost import MinimumCostFlowSolver
 from ...matching.general import GeneralMatcher, GeneralMatchingMethod, GeneralMatchingObjective
 from ...path.shortest import ShortestPathFinder
-from ..eulerian_trail.hierholzer import edge_trail
+from ..eulerian_trail.multigraph import Multigraph
 from .result import InspectionRoute
 
 
@@ -82,16 +82,15 @@ class RouteInspectionSolver:
         elif start not in with_edges:
             raise ValueError(f"start must have an edge, got node {start}")
         sources, targets = (
-            _repeated_arcs(adjacency) if is_directed else self._repeated_edges(adjacency)
+            self._repeated_arcs(adjacency) if is_directed else self._repeated_edges(adjacency)
         )
         repeated_length = float(adjacency.entries(sources, targets).sum())
-        route = edge_trail(
+        route = Multigraph(
             adjacency.node_count,
             np.concatenate([edges.sources, sources]),
             np.concatenate([edges.targets, targets]),
             is_directed,
-            start,
-        )
+        ).walk(start)
         return InspectionRoute(route, float(edges.weights.sum()) + repeated_length, repeated_length)
 
     def _repeated_edges(self, adjacency: AdjacencyMatrix) -> tuple[IndexArray, IndexArray]:
@@ -126,15 +125,15 @@ class RouteInspectionSolver:
             np.concatenate([path[1:] for path in walked]),
         )
 
-
-def _repeated_arcs(adjacency: AdjacencyMatrix) -> tuple[IndexArray, IndexArray]:
-    # A node entered more often than left must be left again, and so supplies walks to others.
-    edges = adjacency.edges()
-    entering = np.bincount(edges.targets, minlength=adjacency.node_count)
-    leaving = np.bincount(edges.sources, minlength=adjacency.node_count)
-    flow = MinimumCostFlowSolver().solve(adjacency, entering - leaving).flow_matrix.tocoo()
-    counts = np.round(flow.data).astype(np.intp)
-    return (
-        np.repeat(flow.row.astype(np.intp), counts),
-        np.repeat(flow.col.astype(np.intp), counts),
-    )
+    @staticmethod
+    def _repeated_arcs(adjacency: AdjacencyMatrix) -> tuple[IndexArray, IndexArray]:
+        # A node entered more often than left must be left again, and so supplies walks to others.
+        edges = adjacency.edges()
+        entering = np.bincount(edges.targets, minlength=adjacency.node_count)
+        leaving = np.bincount(edges.sources, minlength=adjacency.node_count)
+        flow = MinimumCostFlowSolver().solve(adjacency, entering - leaving).flow_matrix.tocoo()
+        counts = np.round(flow.data).astype(np.intp)
+        return (
+            np.repeat(flow.row.astype(np.intp), counts),
+            np.repeat(flow.col.astype(np.intp), counts),
+        )
