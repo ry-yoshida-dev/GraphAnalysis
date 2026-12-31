@@ -7,7 +7,6 @@ from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
 from ...matrix.matrices.adjacency import AdjacencyMatrix
-from ...node_selection import selected_nodes
 from .order import TraversalOrder
 from .result import Traversal
 
@@ -49,7 +48,7 @@ class GraphTraverser:
         ValueError
             If ``start`` is out of range.
         """
-        start_node = int(selected_nodes(start, adjacency.node_count)[0])
+        start_node = int(adjacency.validate_nodes(start)[0])
         match self.order:
             case TraversalOrder.BREADTH_FIRST:
                 order, predecessors = csgraph.breadth_first_order(

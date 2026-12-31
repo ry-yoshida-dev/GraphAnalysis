@@ -9,7 +9,6 @@ from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
 from ....matrix.matrices.adjacency import AdjacencyMatrix
-from ....node_selection import selected_nodes
 from .result import NearestSources
 
 
@@ -66,7 +65,7 @@ class NearestSourceFinder:
             If there is no source, a source is out of range, or the search is weighted and a
             weight is negative.
         """
-        source_nodes = selected_nodes(sources, adjacency.node_count)
+        source_nodes = adjacency.validate_nodes(sources)
         if source_nodes.size == 0:
             raise ValueError("at least one source is needed")
         if self.is_weighted and not adjacency.is_nonnegative:

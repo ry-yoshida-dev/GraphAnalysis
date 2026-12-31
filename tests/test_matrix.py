@@ -242,6 +242,19 @@ def test_transposed_restricted_and_unweighted() -> None:
         graph.restricted([1, 1])
 
 
+def test_validate_nodes() -> None:
+    graph = AdjacencyMatrix.from_edges(3, [0, 1], [1, 2])
+    np.testing.assert_array_equal(graph.validate_nodes(2), [2])
+    np.testing.assert_array_equal(graph.validate_nodes([2, 0]), [2, 0])
+    np.testing.assert_array_equal(graph.validate_nodes(None), [0, 1, 2])
+    assert graph.validate_nodes([]).shape == (0,)
+    for out_of_range in (-1, 3):
+        with pytest.raises(ValueError, match="out of range"):
+            graph.validate_nodes([0, out_of_range])
+    with pytest.raises(ValueError, match="integer"):
+        graph.validate_nodes([0.5])
+
+
 def test_entries_distinguish_zero_from_missing() -> None:
     graph = WeightMatrix.from_edges(3, [0, 1], [1, 2], [0.0, 4.0])
     np.testing.assert_array_equal(graph.entries([1, 0], [2, 1]), [4.0, 0.0])

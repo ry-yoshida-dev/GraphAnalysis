@@ -3,9 +3,9 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import ArrayLike
 
-from ...node_selection import selected_nodes
 from ..coordinates import coordinate_matrix
 from ..matrix import Matrix
+from ..node_indices import validate_node_indices
 from ..type_alias import SparseInput
 from .adjacency import AdjacencyMatrix
 
@@ -57,8 +57,8 @@ class IncidenceMatrix(Matrix):
         ValueError
             If a node is out of range or the arrays differ in shape.
         """
-        source_nodes = selected_nodes(sources, node_count)
-        target_nodes = selected_nodes(targets, node_count)
+        source_nodes = validate_node_indices(sources, node_count)
+        target_nodes = validate_node_indices(targets, node_count)
         if source_nodes.shape != target_nodes.shape:
             raise ValueError("sources and targets must have the same shape")
         edge_count = source_nodes.size

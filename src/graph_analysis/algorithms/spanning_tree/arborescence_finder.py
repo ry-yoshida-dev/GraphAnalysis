@@ -8,7 +8,6 @@ from scipy.sparse import csgraph
 
 from ...matrix.matrices.adjacency import AdjacencyMatrix
 from ...matrix.matrices.weight import WeightMatrix
-from ...node_selection import selected_nodes
 from .cycle_contraction import lightest_entering_edges
 from .objective import SpanningTreeObjective
 
@@ -54,7 +53,7 @@ class ArborescenceFinder:
         ValueError
             If the root is out of range or does not reach every node.
         """
-        root = int(selected_nodes([root], adjacency.node_count)[0])
+        root = int(adjacency.validate_nodes([root])[0])
         reached = csgraph.breadth_first_order(
             adjacency.sparse, root, directed=True, return_predecessors=False
         )

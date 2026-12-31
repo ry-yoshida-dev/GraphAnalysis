@@ -8,7 +8,6 @@ from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 
 from ....matrix.matrices.adjacency import AdjacencyMatrix
-from ....node_selection import selected_nodes
 from ...path.shortest import ShortestPathFinder, ShortestPaths
 from .open_ends import opened_order, with_open_ends
 from .optimization import LocalSearchTourOptimizer, TourOptimizerConfig
@@ -84,7 +83,7 @@ class TravelingSalesmanSolver:
         scipy.sparse.csgraph.NegativeCycleError
             If revisits are allowed and going round a cycle makes a path ever shorter.
         """
-        stops = selected_nodes(nodes, adjacency.node_count)
+        stops = adjacency.validate_nodes(nodes)
         if stops.size == 0:
             raise ValueError("there must be at least one node to visit")
         if np.unique(stops).size != stops.size:

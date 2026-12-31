@@ -11,7 +11,6 @@ from ...matrix.edges.direction import EdgeDirection
 from ...matrix.edges.merge_rule import EdgeMergeRule
 from ...matrix.matrices.adjacency import AdjacencyMatrix
 from ...matrix.matrices.weight import WeightMatrix
-from ...node_selection import selected_nodes
 from ..path.nearest_source import NearestSourceFinder
 from ..spanning_tree import SpanningForestFinder
 from .dreyfus_wagner import lightest_tree_edges
@@ -64,7 +63,7 @@ class SteinerTreeSolver:
             raise ValueError("Steiner trees are defined here for undirected graphs")
         if not adjacency.is_nonnegative:
             raise ValueError("Steiner trees need non-negative weights")
-        terminal_nodes = np.unique(selected_nodes(terminals, adjacency.node_count))
+        terminal_nodes = np.unique(adjacency.validate_nodes(terminals))
         if terminal_nodes.size == 0:
             raise ValueError("at least one terminal is needed")
         distances = NearestSourceFinder().find(adjacency, terminal_nodes[:1]).distances

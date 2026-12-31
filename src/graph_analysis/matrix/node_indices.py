@@ -5,9 +5,9 @@ from array_type import IndexArray
 from numpy.typing import ArrayLike
 
 
-def selected_nodes(nodes: ArrayLike | None, node_count: int) -> IndexArray:
+def validate_node_indices(nodes: ArrayLike | None, node_count: int) -> IndexArray:
     """
-    Validate a selection of nodes.
+    Check that node indices are integers in range.
 
     Parameters
     ----------
@@ -19,7 +19,7 @@ def selected_nodes(nodes: ArrayLike | None, node_count: int) -> IndexArray:
     Returns
     -------
     IndexArray
-        The selected nodes as a one-dimensional array.
+        The nodes as a one-dimensional array.
 
     Raises
     ------

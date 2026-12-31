@@ -3,9 +3,9 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import ArrayLike
 
-from ...node_selection import selected_nodes
 from ..edges.merge_rule import EdgeMergeRule
 from ..matrix import Matrix
+from ..node_indices import validate_node_indices
 
 
 class BiadjacencyMatrix(Matrix):
@@ -66,8 +66,8 @@ class BiadjacencyMatrix(Matrix):
         """
         if left_count < 0 or right_count < 0:
             raise ValueError(f"node counts must be non-negative, got {left_count}, {right_count}")
-        rows = selected_nodes(lefts, left_count)
-        columns = selected_nodes(rights, right_count)
+        rows = validate_node_indices(lefts, left_count)
+        columns = validate_node_indices(rights, right_count)
         weight_array = (
             np.ones(rows.shape, dtype=np.float64)
             if weights is None

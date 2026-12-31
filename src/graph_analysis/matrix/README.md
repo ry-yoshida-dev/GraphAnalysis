@@ -12,6 +12,7 @@ Graphs as matrices. Each is a `Matrix`: a canonical, read-only CSR array of floa
 | [matrices/](matrices/README.md) | The concrete matrices |
 | [edges/](edges/README.md) | Edges as arrays: their direction, listing and merging |
 | [node_labels.py](node_labels.py) | `NodeLabels`, names of the nodes, which a graph can carry |
+| [node_indices.py](node_indices.py) | Checks that node indices are integers in range |
 | [degree_direction.py](degree_direction.py) | `DegreeDirection`, which edges count toward a degree |
 | [laplacian_normalization.py](laplacian_normalization.py) | `LaplacianNormalization`, unnormalized, symmetric or random walk |
 | [type_alias.py](type_alias.py) | `SparseMatrix` and `SparseInput` |

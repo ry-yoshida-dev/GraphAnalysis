@@ -7,7 +7,6 @@ from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
 from ....matrix.matrices.adjacency import AdjacencyMatrix
-from ....node_selection import selected_nodes
 from ..predecessor import predecessor_path
 from .result import RankedPaths
 
@@ -58,7 +57,7 @@ class KShortestPathFinder:
         ValueError
             If a node is out of range or ``path_count`` is not positive.
         """
-        endpoints = selected_nodes([source, target], adjacency.node_count)
+        endpoints = adjacency.validate_nodes([source, target])
         if path_count < 1:
             raise ValueError(f"path_count must be positive, got {path_count}")
         lengths, predecessors = csgraph.yen(

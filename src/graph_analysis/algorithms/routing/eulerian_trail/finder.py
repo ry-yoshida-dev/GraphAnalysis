@@ -7,7 +7,6 @@ from array_type import IndexArray
 from scipy.sparse import csgraph
 
 from ....matrix.matrices.adjacency import AdjacencyMatrix
-from ....node_selection import selected_nodes
 from .hierholzer import edge_trail
 
 
@@ -43,7 +42,7 @@ class EulerianTrailFinder:
             If ``start`` is out of range, or no trail exists or none starts there.
         """
         if start is not None:
-            _ = selected_nodes([start], adjacency.node_count)
+            _ = adjacency.validate_nodes([start])
         edges = adjacency.edges()
         if edges.edge_count == 0:
             return np.empty(0, dtype=np.intp)

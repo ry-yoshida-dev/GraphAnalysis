@@ -9,7 +9,6 @@ from parameter_validator import ParameterValidator
 from scipy.sparse import csgraph
 
 from ....matrix.matrices.adjacency import AdjacencyMatrix
-from ....node_selection import selected_nodes
 from .method import ShortestPathMethod
 from .result import ShortestPaths
 
@@ -77,7 +76,7 @@ class ShortestPathFinder:
         scipy.sparse.csgraph.NegativeCycleError
             If a negative cycle is reachable, so that no shortest path exists.
         """
-        source_nodes = selected_nodes(sources, adjacency.node_count)
+        source_nodes = adjacency.validate_nodes(sources)
         is_negative = self.is_weighted and not adjacency.is_nonnegative
         if is_negative and self.method is ShortestPathMethod.DIJKSTRA:
             raise ValueError("Dijkstra's algorithm needs non-negative weights")

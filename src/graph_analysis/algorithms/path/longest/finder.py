@@ -8,7 +8,6 @@ from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 
 from ....matrix.matrices.adjacency import AdjacencyMatrix
-from ....node_selection import selected_nodes
 from ...traversal import TopologicalSorter
 from .result import LongestPaths
 
@@ -63,7 +62,7 @@ class LongestPathFinder:
         targets: list[int] = matrix.indices.tolist()
         weights: list[float] = (matrix.data if self.is_weighted else np.ones(matrix.nnz)).tolist()
         distances = [-math.inf] * adjacency.node_count
-        for source in selected_nodes(sources, adjacency.node_count).tolist():
+        for source in adjacency.validate_nodes(sources).tolist():
             distances[source] = 0.0
         predecessors = [-1] * adjacency.node_count
         for node in order:

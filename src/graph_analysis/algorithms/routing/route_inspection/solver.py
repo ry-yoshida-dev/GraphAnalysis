@@ -10,7 +10,6 @@ from scipy.sparse import csgraph
 from ....matrix.edges.direction import EdgeDirection
 from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ....matrix.matrices.weight import WeightMatrix
-from ....node_selection import selected_nodes
 from ...flow.minimum_cost import MinimumCostFlowSolver
 from ...matching.general import GeneralMatcher, GeneralMatchingMethod, GeneralMatchingObjective
 from ...path.shortest import ShortestPathFinder
@@ -67,7 +66,7 @@ class RouteInspectionSolver:
         if not adjacency.is_nonnegative:
             raise ValueError("route inspection needs non-negative weights")
         if start is not None:
-            _ = selected_nodes([start], adjacency.node_count)
+            _ = adjacency.validate_nodes([start])
         edges = adjacency.edges()
         if edges.edge_count == 0:
             return InspectionRoute(np.empty(0, dtype=np.intp), 0.0, 0.0)

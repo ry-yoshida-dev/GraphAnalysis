@@ -8,12 +8,12 @@ from array_type import IndexArray
 from numpy.typing import ArrayLike
 from scipy.sparse import csr_array
 
-from ...node_selection import selected_nodes
 from ..coordinates import compressed_matrix, coordinate_matrix, grouped_matrix, index_dtype
 from ..edges.direction import EdgeDirection
 from ..edges.edge_list import EdgeList
 from ..edges.merge_rule import EdgeMergeRule
 from ..matrix import Matrix
+from ..node_indices import validate_node_indices
 from ..node_labels import NodeLabels
 from ..type_alias import SparseInput, SparseMatrix
 
@@ -232,6 +232,27 @@ class AdjacencyMatrix(Matrix):
         )
         return self._with_edges_of(merged)
 
+    def validate_nodes(self, nodes: ArrayLike | None) -> IndexArray:
+        """
+        Check that nodes are in the graph.
+
+        Parameters
+        ----------
+        nodes : ArrayLike | None
+            Node indices, or ``None`` for every node.
+
+        Returns
+        -------
+        IndexArray
+            The nodes as a one-dimensional array.
+
+        Raises
+        ------
+        ValueError
+            If a node is not an integer or out of range.
+        """
+        return validate_node_indices(nodes, self.node_count)
+
     def restricted(self, nodes: ArrayLike) -> Self:
         """
         Keep some nodes and the edges among them: the induced subgraph.
@@ -251,7 +272,7 @@ class AdjacencyMatrix(Matrix):
         ValueError
             If a node is out of range or repeated.
         """
-        node_array = selected_nodes(nodes, self.node_count)
+        node_array = self.validate_nodes(nodes)
         if np.unique(node_array).size != node_array.size:
             raise ValueError("nodes must be distinct")
         labels = None if self._labels is None else self._labels.restricted(node_array)
@@ -346,8 +367,8 @@ def edge_matrix(
     shape = (node_count, node_count)
     # Mirroring undirected edges at most doubles the entries.
     dtype = index_dtype(shape, 2 * source_array.size)
-    rows: IndexArray = selected_nodes(source_array, node_count).astype(dtype, copy=False)
-    columns: IndexArray = selected_nodes(target_array, node_count).astype(dtype, copy=False)
+    rows: IndexArray = validate_node_indices(source_array, node_count).astype(dtype, copy=False)
+    columns: IndexArray = validate_node_indices(target_array, node_count).astype(dtype, copy=False)
     if direction.is_directed:
         return merge_rule.merged_matrix(weight_array, rows, columns, shape)
     # Repeated edges merge once, in the upper triangle, and the merged weights are mirrored:

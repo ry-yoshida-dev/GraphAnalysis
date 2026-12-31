@@ -9,7 +9,6 @@ from scipy.sparse import csgraph, csr_array
 from ....matrix.edges.edge_list import EdgeList
 from ....matrix.matrices.adjacency import AdjacencyMatrix
 from ....matrix.type_alias import SparseMatrix
-from ....node_selection import selected_nodes
 from ..method import MaximumFlowMethod
 from .result import MaximumFlow
 
@@ -61,7 +60,7 @@ class MaximumFlowSolver:
             fractional, or the capacities of an edge and its reverse sum beyond the 32-bit
             range.
         """
-        endpoints = selected_nodes([source, sink], adjacency.node_count)
+        endpoints = adjacency.validate_nodes([source, sink])
         if endpoints[0] == endpoints[1]:
             raise ValueError("source and sink must differ")
         weights = adjacency.sparse

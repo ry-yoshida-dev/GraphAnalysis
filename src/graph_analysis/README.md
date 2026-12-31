@@ -18,4 +18,3 @@ The package root. Matrices and `NodeLabels` are importable from here; algorithms
 | [config/](config/README.md) | YAML presets with every parameter at its default, mirroring the code |
 | [method_config.py](method_config.py) | `MethodConfig`, an algorithm chosen by method with its parameters, as written in a config section |
 | [method_registry.py](method_registry.py) | `MethodRegistry`, the implementations of one family of algorithms by method |
-| [node_selection.py](node_selection.py) | Validates node indices |
