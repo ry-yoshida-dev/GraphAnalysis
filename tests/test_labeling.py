@@ -181,6 +181,8 @@ def test_label_costs() -> None:
     np.testing.assert_array_equal(costs.minimum_labels(), [2, -1, 0])
     np.testing.assert_array_equal(costs.label_starts, [0, 2, 3, 5])
     np.testing.assert_allclose(costs.costs_of(np.array([0, -1, 1])), [1.0, 0.0, 2.0])
+    for array in (costs.nodes, costs.labels, costs.costs):
+        assert not array.flags.writeable
     with pytest.raises(ValueError, match="one of its labels"):
         _ = costs.costs_of(np.array([1, -1, 1]))
     with pytest.raises(ValueError, match="once"):

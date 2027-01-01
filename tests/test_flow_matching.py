@@ -117,3 +117,19 @@ def test_maximum_flow_rejects_paired_capacities_beyond_32_bits() -> None:
     )
     with pytest.raises(ValueError, match="edge and its reverse"):
         MaximumFlowSolver().solve(graph, 0, 2)
+
+
+@pytest.mark.parametrize(
+    ("objective", "expected"),
+    [
+        (BipartiteMatchingObjective.MINIMUM_WEIGHT_FULL, [0, -1, -1]),
+        (BipartiteMatchingObjective.MAXIMUM_WEIGHT_FULL, [-1, 0, -1]),
+        (BipartiteMatchingObjective.MAXIMUM_WEIGHT, [-1, 0, -1]),
+    ],
+)
+def test_one_right_node_is_matched(
+    objective: BipartiteMatchingObjective, expected: list[int]
+) -> None:
+    graph = BiadjacencyMatrix.from_edges(3, 1, [0, 1, 2], [0, 0, 0], [2.0, 5.0, 3.0])
+    matching = BipartiteMatcher(objective).match(graph)
+    np.testing.assert_array_equal(matching.left_matches, expected)

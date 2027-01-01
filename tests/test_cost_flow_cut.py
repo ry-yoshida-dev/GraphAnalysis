@@ -64,7 +64,7 @@ def test_minimum_cost_flow_rejects_unsolvable_problems() -> None:
     with pytest.raises(ValueError, match="non-negative"):
         solver.solve(cycle, [0, 0, 0], cycle)
     with pytest.raises(ValueError, match="no edges"):
-        solver.solve(WeightMatrix.from_edges(2, [], [], []), [1, -1])
+        solver.solve(WeightMatrix.from_edges(2, [], [], []), [0.25, -0.25])
 
 
 @pytest.mark.parametrize("method", list(GlobalCutMethod), ids=lambda method: method.name)
