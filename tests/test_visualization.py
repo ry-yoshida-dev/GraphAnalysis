@@ -9,6 +9,7 @@ import pytest
 from matplotlib.collections import LineCollection, PathCollection
 from matplotlib.colors import to_rgba
 from matplotlib.patches import FancyArrowPatch
+from matplotlib.text import Annotation
 from matplotlib_utilities import GraphLayout, MatplotGraphMaker
 
 from graph_analysis import (
@@ -18,7 +19,13 @@ from graph_analysis import (
     WeightMatrix,
 )
 from graph_analysis.algorithms import MaximumFlowSolver, NodePartition, SpanningForestFinder
-from graph_analysis.visualization import EdgeDrawer, GraphVisualizer, Highlight, NodeDrawer
+from graph_analysis.visualization import (
+    EdgeDrawer,
+    GraphVisualizer,
+    Highlight,
+    LabelDrawer,
+    NodeDrawer,
+)
 
 SQUARE = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
 
@@ -196,3 +203,51 @@ def test_refuses_inputs_that_do_not_match_the_graph(arguments: dict[str, object]
     with pytest.raises(ValueError):
         GraphVisualizer().draw(cycle(EdgeDirection.UNDIRECTED), **arguments)  # type: ignore[arg-type]
     assert plt.get_fignums() == []
+
+
+def test_arrows_end_at_the_rims_of_their_nodes() -> None:
+    graph = AdjacencyMatrix.from_edges(2, [0], [1])
+    drawing = GraphVisualizer(nodes=NodeDrawer(diameter=10.0, maximum_size_ratio=3.0))
+    (arrow,) = arrows(drawing.draw(graph, SQUARE[:2], node_sizes=[0.0, 1.0]))
+    # The diameters are 10 and 30 points.
+    assert (arrow.shrinkA, arrow.shrinkB) == (5.0, 15.0)
+
+
+def test_equal_weights_get_the_thinnest_width() -> None:
+    graph = WeightMatrix.from_edges(3, [0, 1], [1, 2], [7.0, 7.0], EdgeDirection.UNDIRECTED)
+    edges = EdgeDrawer(width=1.5, maximum_width=4.0, is_width_weighted=True)
+    maker = GraphVisualizer(edges=edges).draw(graph, SQUARE[:3])
+    np.testing.assert_array_equal(np.asarray(lines(maker).get_linewidth()), [1.5, 1.5])
+
+
+@pytest.mark.parametrize(
+    ("angle", "offset", "sides"),
+    [
+        (0.0, (8.0, 0.0), ("left", "center")),
+        (45.0, (8.0 * 0.5**0.5, 8.0 * 0.5**0.5), ("left", "bottom")),
+        (180.0, (-8.0, 0.0), ("right", "center")),
+        (270.0, (0.0, -8.0), ("center", "top")),
+    ],
+)
+def test_labels_stand_beside_their_nodes(
+    angle: float, offset: tuple[float, float], sides: tuple[str, str]
+) -> None:
+    graph = AdjacencyMatrix.from_edges(1, [], [], labels=NodeLabels("a"))
+    nodes, labels = NodeDrawer(diameter=10.0), LabelDrawer(angle=angle, gap=3.0)
+    maker = GraphVisualizer(nodes=nodes, labels=labels).draw(graph, SQUARE[:1])
+    (text,) = maker.ax[0][0].texts
+    assert isinstance(text, Annotation)
+    np.testing.assert_allclose(text.xyann, offset, atol=1e-12)
+    assert (text.get_horizontalalignment(), text.get_verticalalignment()) == sides
+
+
+def test_highlights_need_matching_index_arrays() -> None:
+    one, two = np.zeros(1, dtype=np.intp), np.zeros(2, dtype=np.intp)
+    with pytest.raises(ValueError, match="same shape"):
+        Highlight(one, one, two)
+    with pytest.raises(ValueError, match="one-dimensional"):
+        Highlight(one.reshape(1, 1), one, one)
+    with pytest.raises(ValueError, match="integer indices"):
+        Highlight.from_nodes([0.5])
+    with pytest.raises(ValueError, match="is_source_side"):
+        Highlight.from_cut(cycle(EdgeDirection.DIRECTED), np.zeros(3, dtype=np.bool_))

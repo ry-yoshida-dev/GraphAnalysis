@@ -31,6 +31,9 @@ Unit tests. Results are checked against NetworkX, SciPy, closed-form values and 
 | [test_generators.py](test_generators.py) | Neighbor graphs, random graph models and pair sampling |
 | [test_labels.py](test_labels.py) | Node labels, matrices that carry them and their NetworkX conversion |
 | [test_parameter_validation.py](test_parameter_validation.py) | Settings reject values of the wrong type, NaN and out-of-range seeds |
+| [test_parameter_limits.py](test_parameter_limits.py) | The last accepted and the first rejected value of bounded settings |
+| [test_array_validation.py](test_array_validation.py) | Results, partitions, label costs and metrics reject arrays that do not fit |
+| [test_small_graphs.py](test_small_graphs.py) | Closed-form results on empty graphs, graphs of two or three nodes and a cycle |
 | [test_method_config.py](test_method_config.py) | Every method of every family builds through its `MethodConfig`, from code and from config sections |
 | [presets.py](presets.py) | `PRESETS`, every YAML preset and the settings it must build |
 | [test_config_presets.py](test_config_presets.py) | Every preset is listed, writes every parameter and builds its settings |
