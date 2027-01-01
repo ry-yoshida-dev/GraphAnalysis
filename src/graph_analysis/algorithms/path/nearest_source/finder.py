@@ -70,12 +70,13 @@ class NearestSourceFinder:
             raise ValueError("at least one source is needed")
         if self.is_weighted and not adjacency.is_nonnegative:
             raise ValueError("Dijkstra's algorithm needs non-negative weights")
+        # SciPy warns about negative weights also when it does not use them.
+        graph = adjacency if self.is_weighted else adjacency.to_adjacency()
         distances, predecessors, nearest = csgraph.dijkstra(
-            adjacency.sparse,
+            graph.sparse,
             directed=True,
             indices=source_nodes,
             return_predecessors=True,
-            unweighted=not self.is_weighted,
             limit=self.distance_limit,
             min_only=True,
         )

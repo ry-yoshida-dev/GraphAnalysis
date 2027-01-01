@@ -77,6 +77,16 @@ def test_nearest_sources() -> None:
     np.testing.assert_array_equal(result.path(1), [0, 1])
 
 
+def test_nearest_sources_by_edge_count_ignore_the_weights() -> None:
+    # Warnings are errors in this suite, so that a warning about the negative weight fails.
+    graph = WeightMatrix.from_edges(4, [0, 1, 0], [1, 2, 2], [-1.0, 0.0, 5.0])
+    result = NearestSourceFinder(is_weighted=False).find(graph, [0])
+    np.testing.assert_array_equal(result.distances, [0.0, 1.0, 1.0, np.inf])
+    np.testing.assert_array_equal(result.path(2), [0, 2])
+    with pytest.raises(ValueError, match="non-negative weights"):
+        NearestSourceFinder().find(graph, [0])
+
+
 def test_k_shortest_paths_match_networkx() -> None:
     graph = random_graph(30, 120, EdgeDirection.DIRECTED, seed=4)
     result = KShortestPathFinder().find(graph, 0, 7, 5)
