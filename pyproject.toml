@@ -35,7 +35,7 @@ networkx = [
 ]
 visualization = [
     "matplotlib>=3.10",
-    "matplotlib-utilities>=0.0.2",
+    "matplotlib-utilities>=0.1.0",
 ]
 
 [project.urls]

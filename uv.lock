@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -7,16 +7,16 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
+exclude-newer = "2026-12-25T19:04:25.046129Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
-array-type = false
 color = false
+matplotlib-utilities = false
 dataclass-initializer = false
 dictconfig-handler = false
-matplotlib-utilities = false
 parameter-validator = false
+array-type = false
 
 [[package]]
 name = "array-type"
@@ -231,15 +231,16 @@ wheels = [
 
 [[package]]
 name = "dictconfig-handler"
-version = "0.3.0"
+version = "0.3.1"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "dataclass-initializer" },
     { name = "omegaconf" },
+    { name = "pyyaml" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/DictConfigHandler/releases/download/v0.3.0/dictconfig_handler-0.3.0.tar.gz", hash = "sha256:018ffc64389a24227628cfa4d2f024547a29c8c2883cf9ee1a9555c9cf748455" }
+sdist = { url = "https://github.com/ry-yoshida-dev/DictConfigHandler/releases/download/v0.3.1/dictconfig_handler-0.3.1.tar.gz", hash = "sha256:ec5b3921c42368fcc2ee2f8202f9132c7b4dd5c3bc95f88cf07619647a358405" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/DictConfigHandler/releases/download/v0.3.0/dictconfig_handler-0.3.0-py3-none-any.whl", hash = "sha256:4cc0211afc3d991b37820dc59b4f5b8b8fa91cedebe3dd36312e158c0d2c478d" },
+    { url = "https://github.com/ry-yoshida-dev/DictConfigHandler/releases/download/v0.3.1/dictconfig_handler-0.3.1-py3-none-any.whl", hash = "sha256:e32600cc79dd832737a85e786ba1a008c8fe549527e2a1fd6b780c8ecb0e0fa5" },
 ]
 
 [[package]]
@@ -346,7 +347,7 @@ requires-dist = [
     { name = "dataclass-initializer", specifier = ">=0.2.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "igraph", marker = "extra == 'igraph'", specifier = ">=1.0" },
     { name = "matplotlib", marker = "extra == 'visualization'", specifier = ">=3.10" },
-    { name = "matplotlib-utilities", marker = "extra == 'visualization'", specifier = ">=0.0.2", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
+    { name = "matplotlib-utilities", marker = "extra == 'visualization'", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "networkx", marker = "extra == 'networkx'", specifier = ">=3.4" },
     { name = "numpy", specifier = ">=2.2" },
     { name = "parameter-validator", specifier = ">=0.1.0", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
@@ -683,7 +684,7 @@ wheels = [
 
 [[package]]
 name = "matplotlib-utilities"
-version = "0.0.2"
+version = "0.1.0"
 source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "array-type" },
@@ -693,9 +694,9 @@ dependencies = [
     { name = "numpy" },
     { name = "pillow" },
 ]
-sdist = { url = "https://github.com/ry-yoshida-dev/MatplotlibUtilities/releases/download/v0.0.2/matplotlib_utilities-0.0.2.tar.gz", hash = "sha256:1d4354d50002f156d77e685a88587079dc7102acc22443d2c47a4d70b36c7dc6" }
+sdist = { url = "https://github.com/ry-yoshida-dev/MatplotlibUtilities/releases/download/v0.1.0/matplotlib_utilities-0.1.0.tar.gz", hash = "sha256:1a4b790dbee626cc2a74858581e9c9ef0142c7e742ec26d52d3dff3f159c98e6" }
 wheels = [
-    { url = "https://github.com/ry-yoshida-dev/MatplotlibUtilities/releases/download/v0.0.2/matplotlib_utilities-0.0.2-py3-none-any.whl", hash = "sha256:ff8036542c8fa0584ac167f03b206ff3f4b163fdee91914f1810a2e06bd87abf" },
+    { url = "https://github.com/ry-yoshida-dev/MatplotlibUtilities/releases/download/v0.1.0/matplotlib_utilities-0.1.0-py3-none-any.whl", hash = "sha256:1e4e1029c6955d27be5485566a1f5c0c0d5b33b2bb8645eecc8e43265d1e18e3" },
 ]
 
 [[package]]
