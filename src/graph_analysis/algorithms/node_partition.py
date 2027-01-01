@@ -117,7 +117,7 @@ class NodePartition:
             Nodes of each group, in group order, each ascending.
         """
         order = np.argsort(self.labels, kind="stable").astype(np.intp)
-        return list(np.split(order, np.cumsum(self.sizes)[:-1]))
+        return list(np.split(order, np.cumsum(self.sizes))[:-1])
 
     def check_covers(self, node_count: int) -> None:
         """

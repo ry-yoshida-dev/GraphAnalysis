@@ -4,6 +4,7 @@ import pytest
 from graph_analysis import (
     AdjacencyMatrix,
     EdgeDirection,
+    NodeLabels,
     WeightMatrix,
 )
 from graph_analysis.algorithms import (
@@ -93,3 +94,13 @@ def test_partition_all_members() -> None:
     partition = NodePartition.from_labels([2, 0, 2, 1, 0])
     members = [group.tolist() for group in partition.all_members()]
     assert members == [[0, 2], [1, 4], [3]]
+
+
+def test_partition_lists_as_many_groups_as_it_has() -> None:
+    empty = NodePartition.from_labels([])
+    assert empty.count == 0
+    assert empty.all_members() == []
+    assert NodeLabels([]).groups(empty) == []
+    # Groups without nodes still count.
+    partition = NodePartition(np.array([1], dtype=np.intp), 3)
+    assert [group.tolist() for group in partition.all_members()] == [[], [0], []]
